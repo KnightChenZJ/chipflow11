@@ -78,6 +78,7 @@ public interface WorkOrderMapper {
         INSERT INTO work_order (
             order_code,
             product_id,
+            route_id,
             route_version_id,
             production_line_id,
             planned_qty,
@@ -87,6 +88,7 @@ public interface WorkOrderMapper {
         ) VALUES (
             #{orderCode},
             #{productId},
+            #{routeId},
             #{routeVersionId},
             #{productionLineId},
             #{plannedQty},
@@ -105,6 +107,7 @@ public interface WorkOrderMapper {
         UPDATE work_order
         SET
             product_id = #{productId},
+            route_id = #{routeId},
             route_version_id = #{routeVersionId},
             production_line_id = #{productionLineId},
             planned_qty = #{plannedQty},

@@ -185,8 +185,12 @@ public class ProductionLotServiceImpl implements ProductionLotService {
     @Transactional(rollbackFor = Exception.class)
     public void startProduction(Long id) {
 
-        // 1. 查询生产批次
-        ProductionLot lot = findById(id);
+        // 1. 锁定并查询生产批次
+        ProductionLot lot = productionLotMapper.findByIdForUpdate(id);
+
+        if (lot == null) {
+            throw new IllegalArgumentException("生产批次不存在");
+        }
 
         if (!"CREATED".equals(lot.getStatus())) {
             throw new IllegalArgumentException(
@@ -194,13 +198,20 @@ public class ProductionLotServiceImpl implements ProductionLotService {
             );
         }
 
-        // 2. 查询所属生产工单
+        // 2. 锁定并校验所属生产工单状态
         WorkOrder workOrder =
-                workOrderMapper.findById(lot.getWorkOrderId());
+                workOrderMapper.findByIdForUpdate(lot.getWorkOrderId());
 
         if (workOrder == null) {
             throw new IllegalArgumentException(
                     "生产批次所属工单不存在"
+            );
+        }
+
+        if (!"CREATED".equals(workOrder.getStatus())
+                && !"IN_PROGRESS".equals(workOrder.getStatus())) {
+            throw new IllegalArgumentException(
+                    "所属工单当前状态（" + workOrder.getStatus() + "）不允许启动生产批次"
             );
         }
 
@@ -272,15 +283,24 @@ public class ProductionLotServiceImpl implements ProductionLotService {
                     "批次启动失败，可能已经被其他操作修改"
             );
         }
+
+        // 8. 若所属工单仍为待生产状态，同步联动为生产中
+        if ("CREATED".equals(workOrder.getStatus())) {
+            workOrderMapper.startProduction(workOrder.getId());
+        }
     }
 
     /**
-     * 暂停生产
+     * 暂停生产（同步暂停批次下活跃的工序任务）
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void hold(Long id) {
-        findById(id);
+        ProductionLot lot = productionLotMapper.findByIdForUpdate(id);
+
+        if (lot == null) {
+            throw new IllegalArgumentException("生产批次不存在");
+        }
 
         int result = productionLotMapper.hold(id);
 
@@ -289,15 +309,21 @@ public class ProductionLotServiceImpl implements ProductionLotService {
                     "只有生产中的批次可以暂停"
             );
         }
+
+        operationTaskMapper.holdActiveTasksByLotId(id);
     }
 
     /**
-     * 恢复生产
+     * 恢复生产（同步恢复批次下已暂停的工序任务）
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void resume(Long id) {
-        findById(id);
+        ProductionLot lot = productionLotMapper.findByIdForUpdate(id);
+
+        if (lot == null) {
+            throw new IllegalArgumentException("生产批次不存在");
+        }
 
         int result = productionLotMapper.resume(id);
 
@@ -306,6 +332,8 @@ public class ProductionLotServiceImpl implements ProductionLotService {
                     "只有暂停中的批次可以恢复"
             );
         }
+
+        operationTaskMapper.resumeHeldTasksByLotId(id);
     }
 
     /**
@@ -315,8 +343,12 @@ public class ProductionLotServiceImpl implements ProductionLotService {
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
 
-        // 1. 查询批次，确认批次存在
-        ProductionLot lot = findById(id);
+        // 1. 锁定并查询批次
+        ProductionLot lot = productionLotMapper.findByIdForUpdate(id);
+
+        if (lot == null) {
+            throw new IllegalArgumentException("生产批次不存在");
+        }
 
         // 2. 只有待生产批次允许删除
         if (!"CREATED".equals(lot.getStatus())) {

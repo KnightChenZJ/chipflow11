@@ -60,6 +60,17 @@ public interface ProductionLotMapper {
     ProductionLot findById(@Param("id") Long id);
 
     /**
+     * 查询并锁定批次记录
+     */
+    @Select("""
+        SELECT *
+        FROM production_lot
+        WHERE id = #{id}
+        FOR UPDATE
+        """)
+    ProductionLot findByIdForUpdate(@Param("id") Long id);
+
+    /**
      * 根据批次编号查询
      */
     @Select("""
