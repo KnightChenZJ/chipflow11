@@ -52,7 +52,7 @@ public class WorkOrderServiceImpl implements WorkOrderService {
     public WorkOrder create(WorkOrderCreateDTO dto) {
 
 
-        validateRelations(
+        Long routeId = validateRelations(
                 dto.getProductId(),
                 dto.getRouteVersionId(),
                 dto.getProductionLineId(),
@@ -68,6 +68,7 @@ public class WorkOrderServiceImpl implements WorkOrderService {
 
         workOrder.setOrderCode(generateOrderCode());
         workOrder.setProductId(dto.getProductId());
+        workOrder.setRouteId(routeId);
         workOrder.setRouteVersionId(dto.getRouteVersionId());
         workOrder.setProductionLineId(dto.getProductionLineId());
         workOrder.setPlannedQty(dto.getPlannedQty());
@@ -118,7 +119,7 @@ public class WorkOrderServiceImpl implements WorkOrderService {
             }
         }
 
-        validateRelations(
+        Long routeId = validateRelations(
                 dto.getProductId(),
                 dto.getRouteVersionId(),
                 dto.getProductionLineId(),
@@ -131,6 +132,7 @@ public class WorkOrderServiceImpl implements WorkOrderService {
         );
 
         existing.setProductId(dto.getProductId());
+        existing.setRouteId(routeId);
         existing.setRouteVersionId(dto.getRouteVersionId());
         existing.setProductionLineId(dto.getProductionLineId());
         existing.setPlannedQty(dto.getPlannedQty());
@@ -174,7 +176,23 @@ public class WorkOrderServiceImpl implements WorkOrderService {
     @Transactional(rollbackFor = Exception.class)
     public void cancel(Long id) {
 
-        findById(id);
+        WorkOrder existing = workOrderMapper.findByIdForUpdate(id);
+
+        if (existing == null) {
+            throw new IllegalArgumentException("生产工单不存在");
+        }
+
+        if (!"CREATED".equals(existing.getStatus())) {
+            throw new IllegalArgumentException(
+                    "只有待生产状态的工单才能取消"
+            );
+        }
+
+        if (productionLotMapper.countByWorkOrderId(id) > 0) {
+            throw new IllegalArgumentException(
+                    "工单下已创建生产批次，不能取消，请先处理相关批次"
+            );
+        }
 
         int rows = workOrderMapper.cancel(id);
 
@@ -186,11 +204,9 @@ public class WorkOrderServiceImpl implements WorkOrderService {
     }
 
     /**
-     * 校验产品、工艺路线版本和生产线
-     /**
      * 校验关联数据
      */
-    private void validateRelations(
+    private Long validateRelations(
             Long productId,
             Long routeVersionId,
             Long productionLineId,
@@ -246,6 +262,8 @@ public class WorkOrderServiceImpl implements WorkOrderService {
                     "所选生产线不存在或已经停用"
             );
         }
+
+        return route.getId();
     }
 
     /**

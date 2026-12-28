@@ -1,5 +1,5 @@
 
-package com.chipflow.chipflowserver.service.impl;
+package com.chipflow.chipflowserver.service;
 
 import com.chipflow.chipflowserver.dto.ProductionReportRequest;
 import com.chipflow.chipflowserver.entity.*;

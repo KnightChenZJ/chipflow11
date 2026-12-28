@@ -307,7 +307,27 @@ public interface OperationTaskMapper {
         )
         """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
-    int insert(
-            OperationTask task
-    );
+    int insert(OperationTask task);
+
+    /**
+     * 暂停批次下处于就绪或执行中的工序任务
+     */
+    @Update("""
+        UPDATE operation_task
+        SET status = 'HOLD'
+        WHERE lot_id = #{lotId}
+          AND status IN ('READY', 'IN_PROGRESS')
+        """)
+    int holdActiveTasksByLotId(@Param("lotId") Long lotId);
+
+    /**
+     * 恢复批次下已暂停的工序任务
+     */
+    @Update("""
+        UPDATE operation_task
+        SET status = CASE WHEN input_qty > 0 THEN 'IN_PROGRESS' ELSE 'READY' END
+        WHERE lot_id = #{lotId}
+          AND status = 'HOLD'
+        """)
+    int resumeHeldTasksByLotId(@Param("lotId") Long lotId);
 }
