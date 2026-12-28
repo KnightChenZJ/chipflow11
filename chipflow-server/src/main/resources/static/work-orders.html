@@ -1,0 +1,1302 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>生产工单管理 - ChipFlow</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #3867e8;
+      --sidebar: #17243b;
+      --bg: #f3f6fb;
+      --text: #202b40;
+      --muted: #8490a5;
+      --border: #e8edf5;
+    }
+
+    body {
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* 侧边栏 */
+    .sidebar {
+      width: 235px;
+      background: var(--sidebar);
+      color: #fff;
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      padding: 25px 16px;
+      overflow-y: auto;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 12px;
+      margin-bottom: 38px;
+      font-size: 21px;
+      font-weight: 700;
+    }
+
+    .logo-icon {
+      width: 35px;
+      height: 35px;
+      background: #4778f5;
+      border-radius: 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .menu-title {
+      color: #8290a8;
+      font-size: 12px;
+      padding: 0 13px;
+      margin: 25px 0 12px;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      padding: 12px 14px;
+      margin: 5px 0;
+      color: #bdc8da;
+      text-decoration: none;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: .2s;
+    }
+
+    .menu-item:hover {
+      background: #263854;
+      color: white;
+    }
+
+    .menu-item.active {
+      background: #3867e8;
+      color: white;
+    }
+
+    .menu-icon {
+      width: 25px;
+      font-size: 16px;
+    }
+
+    /* 主区域 */
+    .main {
+      margin-left: 235px;
+      width: calc(100% - 235px);
+    }
+
+    .topbar {
+      height: 70px;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 35px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-title {
+      font-size: 15px;
+      color: #59657a;
+    }
+
+    .user-info {
+      font-size: 14px;
+      color: #58657a;
+    }
+
+    .content {
+      padding: 30px 35px;
+    }
+
+    .page-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+      gap: 15px;
+    }
+
+    .page-heading h2 {
+      font-size: 23px;
+      margin-bottom: 8px;
+    }
+
+    .page-heading p {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* 统计卡片 */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 21px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .stat-value {
+      font-size: 27px;
+      font-weight: 700;
+    }
+
+    /* 内容面板 */
+    .panel {
+      background: white;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 23px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      gap: 12px;
+    }
+
+    .panel-header h3 {
+      font-size: 16px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    input, select, textarea {
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .filter-input {
+      height: 36px;
+      border: 1px solid #dfe5ef;
+      border-radius: 6px;
+      padding: 0 12px;
+      outline: none;
+      background: white;
+    }
+
+    .filter-input:focus,
+    .form-control:focus {
+      border-color: var(--primary);
+    }
+
+    /* 按钮 */
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 9px 16px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #2856d4;
+    }
+
+    .btn-light {
+      background: #f0f3f8;
+      color: #536078;
+    }
+
+    .btn-light:hover {
+      background: #e5eaf2;
+    }
+
+    .btn-success {
+      background: #e8f8ef;
+      color: #19965a;
+    }
+
+    .btn-warning {
+      background: #fff5e6;
+      color: #d58b24;
+    }
+
+    .btn-danger {
+      background: #fff0f0;
+      color: #df5050;
+    }
+
+    .btn-small {
+      padding: 6px 10px;
+      margin: 2px;
+      font-size: 12px;
+    }
+
+    /* 表格 */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1050px;
+    }
+
+    th {
+      background: #f7f9fc;
+      color: #718097;
+      font-size: 12px;
+      font-weight: 500;
+      text-align: left;
+      padding: 14px 12px;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 15px 12px;
+      border-bottom: 1px solid #edf0f5;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    tr:hover td {
+      background: #fbfcff;
+    }
+
+    .order-code {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+    }
+
+    .status-created {
+      background: #edf2ff;
+      color: #4770d8;
+    }
+
+    .status-progress {
+      background: #fff5e6;
+      color: #d28a22;
+    }
+
+    .status-completed {
+      background: #e8f8ef;
+      color: #19965a;
+    }
+
+    .status-cancelled {
+      background: #f0f1f4;
+      color: #8992a1;
+    }
+
+    .empty {
+      text-align: center;
+      color: #9aa5b5;
+      padding: 45px 0;
+    }
+
+    /* 弹窗 */
+    .modal-mask {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 25, 43, .45);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .modal {
+      background: white;
+      width: 650px;
+      max-width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 12px;
+      box-shadow: 0 15px 50px rgba(0,0,0,.15);
+    }
+
+    .modal-header {
+      padding: 22px 25px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h3 {
+      font-size: 17px;
+    }
+
+    .close-btn {
+      border: none;
+      background: none;
+      font-size: 23px;
+      color: #8c97a9;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 24px 25px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .form-item {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-item.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-item label {
+      font-size: 13px;
+      color: #536078;
+    }
+
+    .required {
+      color: #e34f4f;
+    }
+
+    .form-control {
+      width: 100%;
+      height: 39px;
+      border: 1px solid #dfe5ef;
+      border-radius: 6px;
+      padding: 0 11px;
+      outline: none;
+      background: white;
+    }
+
+    textarea.form-control {
+      height: 85px;
+      padding: 10px;
+      resize: vertical;
+    }
+
+    .form-tip {
+      font-size: 11px;
+      color: #9aa5b5;
+    }
+
+    .modal-footer {
+      padding: 16px 25px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .message {
+      position: fixed;
+      top: 85px;
+      right: 30px;
+      padding: 13px 20px;
+      background: #263854;
+      color: white;
+      border-radius: 7px;
+      font-size: 13px;
+      z-index: 200;
+      display: none;
+      box-shadow: 0 5px 20px rgba(0,0,0,.12);
+    }
+
+    @media (max-width: 1000px) {
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .sidebar {
+        display: none;
+      }
+
+      .main {
+        margin-left: 0;
+        width: 100%;
+      }
+
+      .content {
+        padding: 20px 15px;
+      }
+
+      .topbar {
+        padding: 0 18px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .form-item.full {
+        grid-column: auto;
+      }
+    }
+  </style>
+  <link rel="stylesheet" href="/sidebar.css">
+</head>
+
+<body>
+
+<div class="layout">
+
+  <!-- 左侧导航 -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">C</div>
+      <span>ChipFlow</span>
+    </div>
+
+    <div class="menu-title">运营管理</div>
+
+    <a href="/dashboard.html" class="menu-item">
+      <span class="menu-icon">▦</span>运营总览
+    </a>
+
+    <a href="/products.html" class="menu-item">
+      <span class="menu-icon">▣</span>产品管理
+    </a>
+
+    <a href="/process-routes.html" class="menu-item">
+      <span class="menu-icon">⌘</span>工艺路线
+    </a>
+
+    <a href="/work-orders.html" class="menu-item active">
+      <span class="menu-icon">▤</span>生产工单
+    </a>
+
+    <div class="menu-title">生产执行</div>
+
+    <a href="/production-lots.html" class="menu-item">
+      <span class="menu-icon">▧</span>生产批次
+    </a>
+
+    <a href="/operation-tasks.html" class="menu-item">
+      <span class="menu-icon">☷</span>工序任务
+    </a>
+
+    <a href="/production-reports.html" class="menu-item">
+      <span class="menu-icon">▤</span>生产报工
+    </a>
+
+    <div class="menu-title">质量与追溯</div>
+
+    <a href="/chips.html" class="menu-item">
+      <span class="menu-icon">◇</span>芯片追溯
+    </a>
+
+    <div class="menu-title">系统管理</div>
+
+    <a href="/users.html" class="menu-item">
+      <span class="menu-icon">♙</span>用户管理
+    </a>
+  </aside>
+
+  <!-- 主区域 -->
+  <main class="main">
+
+    <header class="topbar">
+      <div class="topbar-title">生产管理 / 生产工单</div>
+      <div class="user-info">管理员　⌄</div>
+    </header>
+
+    <section class="content">
+
+      <div class="page-heading">
+        <div>
+          <h2>生产工单</h2>
+          <p>管理生产计划，跟踪工单执行状态</p>
+        </div>
+
+        <button class="btn btn-primary" onclick="openCreateModal()">
+          ＋ 新建工单
+        </button>
+      </div>
+
+      <!-- 统计 -->
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-label">全部工单</div>
+          <div class="stat-value" id="totalCount">0</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">待启动</div>
+          <div class="stat-value" id="createdCount">0</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">生产中</div>
+          <div class="stat-value" id="progressCount">0</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">已完成</div>
+          <div class="stat-value" id="completedCount">0</div>
+        </div>
+      </div>
+
+      <!-- 工单列表 -->
+      <div class="panel">
+
+        <div class="panel-header">
+          <h3>工单列表</h3>
+          <button class="btn btn-light" onclick="loadWorkOrders()">
+            ↻ 刷新
+          </button>
+        </div>
+
+        <div class="filters">
+          <input
+                  id="keyword"
+                  class="filter-input"
+                  placeholder="搜索工单编号或产品名称"
+                  oninput="renderTable()"
+          >
+
+          <select
+                  id="statusFilter"
+                  class="filter-input"
+                  onchange="renderTable()"
+          >
+            <option value="">全部状态</option>
+            <option value="CREATED">待启动</option>
+            <option value="IN_PROGRESS">生产中</option>
+            <option value="COMPLETED">已完成</option>
+            <option value="CANCELLED">已取消</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+            <tr>
+              <th>工单编号</th>
+              <th>产品名称</th>
+              <th>工艺路线</th>
+              <th>生产线</th>
+              <th>计划数量</th>
+              <th>完成数量</th>
+              <th>良品数量</th>
+              <th>计划开始时间</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+            </thead>
+
+            <tbody id="workOrderTable">
+            <tr>
+              <td colspan="10" class="empty">正在加载数据...</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+    </section>
+  </main>
+</div>
+
+<!-- 新建 / 编辑工单弹窗 -->
+<div class="modal-mask" id="modalMask">
+
+  <div class="modal">
+
+    <div class="modal-header">
+      <h3 id="modalTitle">新建生产工单</h3>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+
+    <div class="modal-body">
+
+      <form id="workOrderForm">
+
+        <div class="form-grid">
+
+          <div class="form-item">
+            <label>选择产品 <span class="required">*</span></label>
+            <select id="productId" class="form-control" required
+                    onchange="onProductChange()">
+              <option value="">请选择产品</option>
+            </select>
+          </div>
+
+          <div class="form-item">
+            <label>工艺路线 <span class="required">*</span></label>
+            <select id="routeId" class="form-control" required
+                    onchange="onRouteChange()">
+              <option value="">请先选择产品</option>
+            </select>
+          </div>
+
+          <div class="form-item">
+            <label>工艺路线版本 <span class="required">*</span></label>
+            <select id="routeVersionId" class="form-control" required>
+              <option value="">请先选择工艺路线</option>
+            </select>
+            <span class="form-tip">仅允许选择已发布的工艺路线版本</span>
+          </div>
+
+          <div class="form-item">
+            <label>生产线 <span class="required">*</span></label>
+            <select id="productionLineId" class="form-control" required>
+              <option value="">请选择生产线</option>
+            </select>
+          </div>
+
+          <div class="form-item">
+            <label>计划生产数量 <span class="required">*</span></label>
+            <input
+                    type="number"
+                    id="plannedQty"
+                    class="form-control"
+                    min="1"
+                    step="1"
+                    placeholder="请输入计划生产数量"
+                    required
+            >
+          </div>
+
+          <div class="form-item">
+            <label>计划开始时间</label>
+            <input type="datetime-local"
+                   id="plannedStartAt"
+                   class="form-control">
+          </div>
+
+          <div class="form-item">
+            <label>计划结束时间</label>
+            <input type="datetime-local"
+                   id="plannedEndAt"
+                   class="form-control">
+          </div>
+
+          <div class="form-item full">
+            <label>工单描述</label>
+            <textarea
+                    id="description"
+                    class="form-control"
+                    maxlength="500"
+                    placeholder="请输入工单说明（选填）"
+            ></textarea>
+          </div>
+
+        </div>
+
+      </form>
+
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-light" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" id="saveBtn" onclick="saveWorkOrder()">
+        保存工单
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<div class="message" id="message"></div>
+
+<script>
+  const API = "/api";
+
+  let workOrders = [];
+  let products = [];
+  let routes = [];
+  let productionLines = [];
+  let editingId = null;
+
+  // 统一请求方法
+  async function request(url, options = {}) {
+    const response = await fetch(API + url, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+      }
+    });
+
+    let result;
+
+    try {
+      result = await response.json();
+    } catch (error) {
+      throw new Error("服务器返回的数据格式不正确");
+    }
+
+    if (!response.ok || result.code !== 200) {
+      throw new Error(result.message || "请求失败");
+    }
+
+    return result.data;
+  }
+
+  // 消息提示
+  function showMessage(message) {
+    const element = document.getElementById("message");
+
+    element.textContent = message;
+    element.style.display = "block";
+
+    setTimeout(() => {
+      element.style.display = "none";
+    }, 2500);
+  }
+
+  // 初始化
+  async function init() {
+    try {
+      await Promise.all([
+        loadProducts(),
+        loadProductionLines()
+      ]);
+
+      await loadWorkOrders();
+
+    } catch (error) {
+      showMessage(error.message);
+    }
+  }
+
+  // 加载产品
+  async function loadProducts() {
+    products = await request("/products");
+
+    const select = document.getElementById("productId");
+
+    select.innerHTML = '<option value="">请选择产品</option>';
+
+    products
+            .filter(item => Number(item.status) === 1)
+            .forEach(item => {
+              select.add(new Option(
+                      item.productName + "（" + item.productCode + "）",
+                      item.id
+              ));
+            });
+  }
+
+  // 加载正常生产线
+  async function loadProductionLines() {
+    productionLines = await request("/production-lines/active");
+
+    const select = document.getElementById("productionLineId");
+
+    select.innerHTML = '<option value="">请选择生产线</option>';
+
+    productionLines.forEach(item => {
+      select.add(new Option(
+              item.lineName + "（" + item.lineCode + "）",
+              item.id
+      ));
+    });
+  }
+
+  // 加载工艺路线
+  async function loadRoutes(productId) {
+    const select = document.getElementById("routeId");
+    const versionSelect = document.getElementById("routeVersionId");
+
+    select.innerHTML = '<option value="">请选择工艺路线</option>';
+    versionSelect.innerHTML = '<option value="">请先选择工艺路线</option>';
+
+    if (!productId) {
+      return;
+    }
+
+    routes = await request("/process-routes");
+
+    routes
+            .filter(item =>
+                    Number(item.productId) === Number(productId) &&
+                    Number(item.status) === 1
+            )
+            .forEach(item => {
+              select.add(new Option(
+                      item.routeName + "（" + item.routeCode + "）",
+                      item.id
+              ));
+            });
+  }
+
+  // 选择产品后加载对应工艺路线
+  async function onProductChange() {
+    const productId = document.getElementById("productId").value;
+
+    try {
+      await loadRoutes(productId);
+    } catch (error) {
+      showMessage(error.message);
+    }
+  }
+
+  // 加载已发布的工艺路线版本
+  async function onRouteChange() {
+    const routeId = document.getElementById("routeId").value;
+    const select = document.getElementById("routeVersionId");
+
+    select.innerHTML = '<option value="">请选择已发布版本</option>';
+
+    if (!routeId) {
+      return;
+    }
+
+    try {
+      const versions = await request(
+              "/process-routes/" + routeId + "/versions"
+      );
+
+      versions
+              .filter(item => item.status === "RELEASED")
+              .forEach(item => {
+                select.add(new Option(
+                        "V" + item.versionNo,
+                        item.id
+                ));
+              });
+
+    } catch (error) {
+      showMessage(error.message);
+      throw error;
+    }
+  }
+
+  // 加载工单
+  async function loadWorkOrders() {
+    try {
+      workOrders = await request("/work-orders");
+
+      renderTable();
+      renderStats();
+
+    } catch (error) {
+      document.getElementById("workOrderTable").innerHTML =
+              '<tr><td colspan="10" class="empty">' +
+              error.message +
+              '</td></tr>';
+
+      throw error;
+    }
+  }
+
+  // 状态文本
+  function getStatusText(status) {
+    const map = {
+      CREATED: "待启动",
+      IN_PROGRESS: "生产中",
+      COMPLETED: "已完成",
+      CANCELLED: "已取消"
+    };
+
+    return map[status] || status;
+  }
+
+  // 状态样式
+  function getStatusClass(status) {
+    const map = {
+      CREATED: "status-created",
+      IN_PROGRESS: "status-progress",
+      COMPLETED: "status-completed",
+      CANCELLED: "status-cancelled"
+    };
+
+    return map[status] || "";
+  }
+
+  // 格式化日期
+  function formatDate(value) {
+    if (!value) return "-";
+
+    return String(value).replace("T", " ").substring(0, 16);
+  }
+
+  // 渲染表格
+  function renderTable() {
+    const keyword = document.getElementById("keyword")
+            .value.trim().toLowerCase();
+
+    const status = document.getElementById("statusFilter").value;
+
+    const filtered = workOrders.filter(item => {
+      const matchKeyword =
+              !keyword ||
+              (item.orderCode || "").toLowerCase().includes(keyword) ||
+              (item.productName || "").toLowerCase().includes(keyword);
+
+      const matchStatus = !status || item.status === status;
+
+      return matchKeyword && matchStatus;
+    });
+
+    const tbody = document.getElementById("workOrderTable");
+
+    if (filtered.length === 0) {
+      tbody.innerHTML =
+              '<tr><td colspan="10" class="empty">暂无符合条件的工单</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(item => {
+
+      let actions = "";
+
+      if (item.status === "CREATED") {
+        actions = `
+                    <button class="btn btn-light btn-small"
+                        onclick="openEditModal(${item.id})">编辑</button>
+
+                    <button class="btn btn-success btn-small"
+                        onclick="startWorkOrder(${item.id})">启动</button>
+
+                    <button class="btn btn-danger btn-small"
+                        onclick="cancelWorkOrder(${item.id})">取消</button>
+                `;
+      } else {
+        actions = '<span style="color:#a0a8b5">暂无操作</span>';
+      }
+
+      return `
+                <tr>
+                    <td class="order-code">${escapeHtml(item.orderCode)}</td>
+                    <td>${escapeHtml(item.productName || "-")}</td>
+                    <td>${escapeHtml(item.routeName || "-")}
+                        <span style="color:#8995a8">V${escapeHtml(item.versionNo || "-")}</span>
+                    </td>
+                    <td>${escapeHtml(item.productionLineName || "-")}</td>
+                    <td>${item.plannedQty ?? 0}</td>
+                    <td>${item.completedQty ?? 0}</td>
+                    <td>${item.goodQty ?? 0}</td>
+                    <td>${formatDate(item.plannedStartAt)}</td>
+                    <td>
+                        <span class="status ${getStatusClass(item.status)}">
+                            ${getStatusText(item.status)}
+                        </span>
+                    </td>
+                    <td>${actions}</td>
+                </tr>
+            `;
+    }).join("");
+  }
+
+  // 简单 HTML 转义
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]);
+  }
+
+  // 统计数据
+  function renderStats() {
+    document.getElementById("totalCount").textContent =
+            workOrders.length;
+
+    document.getElementById("createdCount").textContent =
+            workOrders.filter(item => item.status === "CREATED").length;
+
+    document.getElementById("progressCount").textContent =
+            workOrders.filter(item => item.status === "IN_PROGRESS").length;
+
+    document.getElementById("completedCount").textContent =
+            workOrders.filter(item => item.status === "COMPLETED").length;
+  }
+
+  // 打开新建弹窗
+  async function openCreateModal() {
+    editingId = null;
+
+    document.getElementById("modalTitle").textContent = "新建生产工单";
+    document.getElementById("saveBtn").textContent = "保存工单";
+
+    document.getElementById("workOrderForm").reset();
+
+    document.getElementById("routeId").innerHTML =
+            '<option value="">请先选择产品</option>';
+
+    document.getElementById("routeVersionId").innerHTML =
+            '<option value="">请先选择工艺路线</option>';
+
+    document.getElementById("modalMask").style.display = "flex";
+  }
+
+  // 打开编辑弹窗
+  async function openEditModal(id) {
+    const item = workOrders.find(order => Number(order.id) === Number(id));
+
+    if (!item || item.status !== "CREATED") {
+      showMessage("只有待启动工单可以编辑");
+      return;
+    }
+
+    editingId = id;
+
+    document.getElementById("modalTitle").textContent = "编辑生产工单";
+    document.getElementById("saveBtn").textContent = "保存修改";
+
+    document.getElementById("workOrderForm").reset();
+
+    // 回显基础信息
+    document.getElementById("productId").value = item.productId;
+    document.getElementById("plannedQty").value = item.plannedQty;
+
+    document.getElementById("plannedStartAt").value =
+            toDatetimeLocal(item.plannedStartAt);
+
+    document.getElementById("plannedEndAt").value =
+            toDatetimeLocal(item.plannedEndAt);
+
+    document.getElementById("description").value =
+            item.description || "";
+
+    try {
+      // 1. 根据产品加载工艺路线
+      await loadRoutes(item.productId);
+
+      // 2. 回显工艺路线
+      document.getElementById("routeId").value = item.routeId;
+
+      // 检查路线是否存在
+      if (!document.getElementById("routeId").value) {
+        throw new Error("原工艺路线不存在或已经停用");
+      }
+
+      // 3. 根据工艺路线加载已发布版本
+      await onRouteChange();
+
+      // 4. 回显工艺路线版本
+      document.getElementById("routeVersionId").value =
+              item.routeVersionId;
+
+      if (!document.getElementById("routeVersionId").value) {
+        throw new Error("原工艺路线版本不存在或未发布");
+      }
+
+      // 5. 回显生产线
+      document.getElementById("productionLineId").value =
+              item.productionLineId;
+
+      if (!document.getElementById("productionLineId").value) {
+        throw new Error("原生产线不存在或已经停用");
+      }
+
+      // 6. 显示弹窗
+      document.getElementById("modalMask").style.display = "flex";
+
+    } catch (error) {
+      showMessage(error.message);
+    }
+  }
+  // 通过版本ID反查路线ID
+  function findRouteIdByVersion(versionId) {
+    const route = routes.find(item => {
+      return Number(item.id) === Number(
+              workOrders.find(order =>
+                      Number(order.routeVersionId) === Number(versionId)
+              )?.routeId
+      );
+    });
+
+    // 工单列表未返回 routeId 时，通过版本列表逐个查找。
+    return route ? route.id : "";
+  }
+
+  // 将后端日期转换为 datetime-local
+  function toDatetimeLocal(value) {
+    if (!value) return "";
+
+    return String(value).replace(" ", "T").substring(0, 16);
+  }
+
+  // 关闭弹窗
+  function closeModal() {
+    document.getElementById("modalMask").style.display = "none";
+  }
+
+  // 保存工单
+  async function saveWorkOrder() {
+    const form = document.getElementById("workOrderForm");
+
+    if (!form.reportValidity()) {
+      return;
+    }
+
+    const startValue =
+            document.getElementById("plannedStartAt").value;
+
+    const endValue =
+            document.getElementById("plannedEndAt").value;
+
+    if (startValue && endValue &&
+            new Date(startValue) > new Date(endValue)) {
+      showMessage("计划结束时间不能早于计划开始时间");
+      return;
+    }
+
+    const payload = {
+      productId: Number(document.getElementById("productId").value),
+      routeVersionId: Number(document.getElementById("routeVersionId").value),
+      productionLineId: Number(document.getElementById("productionLineId").value),
+      plannedQty: Number(document.getElementById("plannedQty").value),
+      plannedStartAt: startValue ? startValue + ":00" : null,
+      plannedEndAt: endValue ? endValue + ":00" : null,
+      description: document.getElementById("description").value.trim()
+    };
+
+    if (!payload.routeVersionId) {
+      showMessage("请选择已发布的工艺路线版本");
+      return;
+    }
+
+    const saveBtn = document.getElementById("saveBtn");
+    saveBtn.disabled = true;
+
+    try {
+      if (editingId) {
+        await request("/work-orders/" + editingId, {
+          method: "PUT",
+          body: JSON.stringify(payload)
+        });
+
+        showMessage("工单修改成功");
+
+      } else {
+        await request("/work-orders", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+
+        showMessage("工单创建成功");
+      }
+
+      closeModal();
+      await loadWorkOrders();
+
+    } catch (error) {
+      showMessage(error.message);
+
+    } finally {
+      saveBtn.disabled = false;
+    }
+  }
+
+  // 启动工单
+  async function startWorkOrder(id) {
+    if (!confirm("确定启动这张生产工单吗？")) {
+      return;
+    }
+
+    try {
+      await request("/work-orders/" + id + "/start", {
+        method: "PUT"
+      });
+
+      showMessage("工单已启动");
+
+      await loadWorkOrders();
+
+    } catch (error) {
+      showMessage(error.message);
+    }
+  }
+
+  // 取消工单
+  async function cancelWorkOrder(id) {
+    if (!confirm("确定取消这张工单吗？取消后不可恢复。")) {
+      return;
+    }
+
+    try {
+      await request("/work-orders/" + id + "/cancel", {
+        method: "PUT"
+      });
+
+      showMessage("工单已取消");
+
+      await loadWorkOrders();
+
+    } catch (error) {
+      showMessage(error.message);
+    }
+  }
+
+  // 点击遮罩关闭弹窗
+  document.getElementById("modalMask").addEventListener("click", function(event) {
+    if (event.target === this) {
+      closeModal();
+    }
+  });
+
+  init();
+</script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const currentPath = window.location.pathname;
+
+    document.querySelectorAll('.menu-item').forEach(item => {
+      const linkPath = new URL(item.href).pathname;
+      item.classList.toggle('active', linkPath === currentPath);
+    });
+  });
+</script>
+</body>
+</html>

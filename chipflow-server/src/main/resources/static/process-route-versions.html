@@ -1,0 +1,819 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>工艺路线版本管理 - ChipFlow</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+            background: #f3f6fb;
+            color: #1e293b;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 235px;
+            background: #17243b;
+            color: white;
+            padding: 26px 16px;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            font-size: 22px;
+            font-weight: bold;
+            padding: 8px 12px 35px;
+        }
+
+        .logo span {
+            color: #55a6ff;
+        }
+
+        .nav-title {
+            color: #8291a9;
+            font-size: 12px;
+            padding: 12px;
+        }
+
+        .nav-item {
+            display: block;
+            padding: 13px 15px;
+            margin: 5px 0;
+            border-radius: 8px;
+            color: #bdc8d9;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .nav-item:hover {
+            background: #263b5b;
+            color: white;
+        }
+
+        .nav-item.active {
+            background: #2864b4;
+            color: white;
+        }
+
+        .main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            height: 70px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 35px;
+            border-bottom: 1px solid #e8edf4;
+        }
+
+        .topbar small {
+            color: #8793a5;
+        }
+
+        .content {
+            padding: 30px 35px;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .page-header h2 {
+            font-size: 23px;
+            margin-bottom: 8px;
+        }
+
+        .page-header p {
+            color: #8793a5;
+            font-size: 13px;
+        }
+
+        button {
+            border: none;
+            border-radius: 7px;
+            padding: 10px 16px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: .2s;
+        }
+
+        button:hover {
+            opacity: .85;
+        }
+
+        .primary {
+            background: #2864b4;
+            color: white;
+        }
+
+        .secondary {
+            background: #eef3f9;
+            color: #3b506d;
+        }
+
+        .success {
+            background: #e7f7ee;
+            color: #16834b;
+        }
+
+        .danger {
+            background: #fff0f0;
+            color: #d14343;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(30, 50, 80, .04);
+        }
+
+        .summary-card p {
+            color: #8793a5;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .summary-card strong {
+            font-size: 27px;
+        }
+
+        .table-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 3px 12px rgba(30, 50, 80, .04);
+        }
+
+        .table-title {
+            font-size: 17px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 800px;
+        }
+
+        th, td {
+            padding: 15px 12px;
+            text-align: left;
+            border-bottom: 1px solid #edf0f5;
+            font-size: 13px;
+        }
+
+        th {
+            color: #8793a5;
+            font-weight: 500;
+            background: #fafbfd;
+        }
+
+        td {
+            color: #34445d;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .status-draft {
+            background: #fff5df;
+            color: #c58a19;
+        }
+
+        .status-released {
+            background: #e7f7ee;
+            color: #16834b;
+        }
+
+        .status-obsolete {
+            background: #eef0f3;
+            color: #7c8797;
+        }
+
+        .actions {
+            display: flex;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 55px 20px;
+            color: #9aa5b5;
+        }
+
+        .modal-mask {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 25, 40, .45);
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .modal {
+            background: white;
+            width: 500px;
+            max-width: 100%;
+            border-radius: 13px;
+            padding: 28px;
+        }
+
+        .modal h3 {
+            margin-bottom: 23px;
+        }
+
+        .form-item {
+            margin-bottom: 17px;
+        }
+
+        .form-item label {
+            display: block;
+            font-size: 13px;
+            color: #526178;
+            margin-bottom: 8px;
+        }
+
+        .form-item input,
+        .form-item textarea {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid #dce3ed;
+            border-radius: 7px;
+            outline: none;
+            font-size: 13px;
+        }
+
+        .form-item input:focus,
+        .form-item textarea:focus {
+            border-color: #4386d5;
+        }
+
+        .form-item textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .back-link {
+            color: #2864b4;
+            cursor: pointer;
+            font-size: 13px;
+            margin-bottom: 18px;
+            display: inline-block;
+        }
+
+        @media(max-width: 760px) {
+            .sidebar {
+                display: none;
+            }
+
+            .content {
+                padding: 20px 15px;
+            }
+
+            .topbar {
+                padding: 0 18px;
+            }
+
+            .summary {
+                grid-template-columns: 1fr;
+            }
+
+            .page-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+    </style>
+  <link rel="stylesheet" href="/sidebar.css">
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- 左侧导航 -->
+    <aside class="sidebar">
+        <div class="logo"><div class="logo-icon">C</div><span>ChipFlow</span></div>
+
+        <div class="menu-title">生产运营管理</div>
+
+        <a class="menu-item" href="/index.html"><span class="menu-icon">▦</span>生产总览</a>
+        <a class="menu-item" href="/products.html"><span class="menu-icon">▣</span>产品管理</a>
+        <a class="menu-item" href="/process-routes.html" aria-current="true"><span class="menu-icon">⌘</span>工艺路线</a>
+        <a class="menu-item" href="/module.html?module=work-orders"><span class="menu-icon">▤</span>生产工单</a>
+        <a class="menu-item" href="/production-lots.html"><span class="menu-icon">▧</span>生产批次</a>
+
+        <div class="menu-title">质量与设备管理</div>
+        <a class="menu-item" href="/module.html?module=quality"><span class="menu-icon">◇</span>质量管理</a>
+        <a class="menu-item" href="/module.html?module=equipment"><span class="menu-icon">⚙</span>设备管理</a>
+
+        <div class="menu-title">系统管理</div>
+        <a class="menu-item" href="/module.html?module=users"><span class="menu-icon">♙</span>用户管理</a>
+    </aside>
+    <main class="main">
+
+        <!-- 顶部导航 -->
+        <header class="topbar">
+            <div>工艺路线 / 版本管理</div>
+            <small>ChipFlow 智能制造运营平台</small>
+        </header>
+
+        <div class="content">
+
+            <div class="back-link" onclick="goBack()">
+                ← 返回工艺路线
+            </div>
+
+            <div class="page-header">
+                <div>
+                    <h2>工艺路线版本管理</h2>
+                    <p id="routeInfo">正在加载工艺路线信息...</p>
+                </div>
+
+                <button class="primary" onclick="openCreateModal()">
+                    + 创建版本
+                </button>
+            </div>
+
+            <!-- 统计卡片 -->
+            <div class="summary">
+
+                <div class="summary-card">
+                    <p>版本总数</p>
+                    <strong id="totalCount">0</strong>
+                </div>
+
+                <div class="summary-card">
+                    <p>草稿版本</p>
+                    <strong id="draftCount">0</strong>
+                </div>
+
+                <div class="summary-card">
+                    <p>已发布版本</p>
+                    <strong id="releasedCount">0</strong>
+                </div>
+
+            </div>
+
+            <!-- 版本列表 -->
+            <div class="table-card">
+
+                <div class="table-title">版本列表</div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>版本号</th>
+                            <th>状态</th>
+                            <th>生效开始时间</th>
+                            <th>生效结束时间</th>
+                            <th>发布时间</th>
+                            <th>创建时间</th>
+                            <th>操作</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="versionTable">
+                        <tr>
+                            <td colspan="7" class="empty">
+                                正在加载...
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+</div>
+
+<!-- 创建 / 编辑版本弹窗 -->
+<div class="modal-mask" id="modalMask">
+
+    <div class="modal">
+
+        <h3 id="modalTitle">创建工艺路线版本</h3>
+
+        <input type="hidden" id="versionId">
+
+        <div class="form-item">
+            <label>版本号 *</label>
+            <input id="versionNo" placeholder="例如：V1.0">
+        </div>
+
+        <div class="form-item">
+            <label>生效开始时间</label>
+            <input id="effectiveFrom" type="datetime-local">
+        </div>
+
+        <div class="form-item">
+            <label>生效结束时间</label>
+            <input id="effectiveTo" type="datetime-local">
+        </div>
+
+        <div class="form-item">
+            <label>版本描述</label>
+            <textarea id="description"
+                      placeholder="请输入版本描述"></textarea>
+        </div>
+
+        <div class="modal-actions">
+            <button class="secondary" onclick="closeModal()">取消</button>
+            <button class="primary" onclick="saveVersion()">保存</button>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+    const routeId = new URLSearchParams(
+        window.location.search
+    ).get("routeId");
+
+    let versions = [];
+
+    async function request(url, options = {}) {
+
+        const response = await fetch(url, {
+            headers: {
+                "Content-Type": "application/json",
+                ...(options.headers || {})
+            },
+            ...options
+        });
+
+        let result;
+
+        try {
+            result = await response.json();
+        } catch (error) {
+            throw new Error("服务器返回的数据格式不正确");
+        }
+
+        if (!response.ok || result.code !== 200) {
+            throw new Error(result.message || "请求失败");
+        }
+
+        return result.data;
+    }
+
+    function formatDate(value) {
+        if (!value) return "-";
+        return value.replace("T", " ").substring(0, 19);
+    }
+
+    function formatInputDate(value) {
+        if (!value) return "";
+
+        return value.substring(0, 16);
+    }
+
+    function getStatus(status) {
+
+        if (status === "DRAFT") {
+            return '<span class="status status-draft">草稿</span>';
+        }
+
+        if (status === "RELEASED") {
+            return '<span class="status status-released">已发布</span>';
+        }
+
+        return '<span class="status status-obsolete">已废弃</span>';
+    }
+
+    async function loadData() {
+
+        if (!routeId || !Number.isInteger(Number(routeId))
+            || Number(routeId) <= 0) {
+            document.getElementById("routeInfo").textContent =
+                "缺少有效的工艺路线ID，请从工艺路线列表进入。";
+
+            document.getElementById("versionTable").innerHTML =
+                '<tr><td colspan="7" class="empty">无效的工艺路线ID</td></tr>';
+
+            return;
+        }
+
+        try {
+
+            const routes = await request("/api/process-routes");
+            const route = routes.find(
+                item => String(item.id) === String(routeId)
+            );
+
+            if (!route) {
+                throw new Error("工艺路线不存在");
+            }
+
+            document.getElementById("routeInfo").textContent =
+                route.routeCode + " · " + route.routeName;
+
+            versions = await request(
+                `/api/process-routes/${routeId}/versions`
+            );
+
+            renderTable();
+
+        } catch (error) {
+
+            document.getElementById("versionTable").innerHTML =
+                `<tr><td colspan="7" class="empty">${escapeHtml(error.message)}</td></tr>`;
+
+            alert(error.message);
+        }
+    }
+
+    function renderTable() {
+
+        document.getElementById("totalCount").textContent =
+            versions.length;
+
+        document.getElementById("draftCount").textContent =
+            versions.filter(v => v.status === "DRAFT").length;
+
+        document.getElementById("releasedCount").textContent =
+            versions.filter(v => v.status === "RELEASED").length;
+
+        const tbody = document.getElementById("versionTable");
+
+        if (versions.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="empty">
+                        暂无版本，点击右上角创建版本
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        tbody.innerHTML = versions.map(v => {
+
+            let actions = `
+                <button class="primary"
+                        onclick="goToSteps(${v.id})">
+                    工序管理
+                </button>
+            `;
+
+            if (v.status === "DRAFT") {
+                actions += `
+                    <button class="secondary"
+                            onclick="editVersion(${v.id})">
+                        编辑
+                    </button>
+
+                    <button class="success"
+                            onclick="releaseVersion(${v.id})">
+                        发布
+                    </button>
+                `;
+            }
+
+            if (v.status === "RELEASED") {
+                actions += `
+                    <button class="danger"
+                            onclick="obsoleteVersion(${v.id})">
+                        废弃
+                    </button>
+                `;
+            }
+
+            return `
+                <tr>
+                    <td><strong>${escapeHtml(v.versionNo)}</strong></td>
+                    <td>${getStatus(v.status)}</td>
+                    <td>${formatDate(v.effectiveFrom)}</td>
+                    <td>${formatDate(v.effectiveTo)}</td>
+                    <td>${formatDate(v.releasedAt)}</td>
+                    <td>${formatDate(v.createdAt)}</td>
+                    <td>
+                        <div class="actions">
+                            ${actions}
+                        </div>
+                    </td>
+                </tr>
+            `;
+
+        }).join("");
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        })[char]);
+    }
+
+    function openCreateModal() {
+
+        document.getElementById("modalTitle").textContent =
+            "创建工艺路线版本";
+
+        document.getElementById("versionId").value = "";
+        document.getElementById("versionNo").value = "";
+        document.getElementById("effectiveFrom").value = "";
+        document.getElementById("effectiveTo").value = "";
+        document.getElementById("description").value = "";
+
+        document.getElementById("modalMask").style.display = "flex";
+    }
+
+    function editVersion(id) {
+
+        const version = versions.find(
+            item => item.id === id
+        );
+
+        if (!version) return;
+
+        document.getElementById("modalTitle").textContent =
+            "编辑工艺路线版本";
+
+        document.getElementById("versionId").value = version.id;
+        document.getElementById("versionNo").value = version.versionNo;
+        document.getElementById("effectiveFrom").value =
+            formatInputDate(version.effectiveFrom);
+        document.getElementById("effectiveTo").value =
+            formatInputDate(version.effectiveTo);
+        document.getElementById("description").value =
+            version.description || "";
+
+        document.getElementById("modalMask").style.display = "flex";
+    }
+
+    function closeModal() {
+        document.getElementById("modalMask").style.display = "none";
+    }
+
+
+    async function saveVersion() {
+
+        const id = document.getElementById("versionId").value;
+
+        const fromValue = document.getElementById("effectiveFrom").value;
+        const toValue = document.getElementById("effectiveTo").value;
+
+        const data = {
+            versionNo: document.getElementById("versionNo").value.trim(),
+
+            effectiveFrom: fromValue
+                ? fromValue + ":00"
+                : null,
+
+            effectiveTo: toValue
+                ? toValue + ":00"
+                : null,
+
+            description: document.getElementById("description").value.trim()
+        };
+
+        if (!data.versionNo) {
+            alert("请输入版本号");
+            return;
+        }
+
+        if (data.effectiveFrom && data.effectiveTo &&
+            new Date(data.effectiveTo) < new Date(data.effectiveFrom)) {
+            alert("生效结束时间不能早于开始时间");
+            return;
+        }
+
+        const url = id
+            ? `/api/process-route-versions/${id}`
+            : `/api/process-routes/${routeId}/versions`;
+
+        const method = id ? "PUT" : "POST";
+
+        try {
+
+            await request(url, {
+                method,
+                body: JSON.stringify(data)
+            });
+
+            alert(id ? "版本修改成功" : "版本创建成功");
+
+            closeModal();
+            await loadData();
+
+        } catch (error) {
+            alert(error.message);
+        }
+    }
+
+    async function releaseVersion(id) {
+
+        if (!confirm("确定发布该版本吗？发布后不能再修改其中的工序。")) {
+            return;
+        }
+
+        try {
+
+            await request(
+                `/api/process-route-versions/${id}/release`,
+                { method: "PUT" }
+            );
+
+            alert("版本发布成功");
+            await loadData();
+
+        } catch (error) {
+            alert(error.message);
+        }
+    }
+
+    async function obsoleteVersion(id) {
+
+        if (!confirm("确定废弃该版本吗？")) {
+            return;
+        }
+
+        try {
+
+            await request(
+                `/api/process-route-versions/${id}/obsolete`,
+                { method: "PUT" }
+            );
+
+            alert("版本已废弃");
+            await loadData();
+
+        } catch (error) {
+            alert(error.message);
+        }
+    }
+
+    function goToSteps(versionId) {
+
+        window.location.href =
+            `/process-steps.html?versionId=${versionId}`;
+    }
+
+    function goBack() {
+        window.location.href = "/process-routes.html";
+    }
+
+    loadData();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,828 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChipFlow - 产品管理</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      background: #f3f6fb;
+      color: #1e293b;
+    }
+
+    .layout {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    /* 左侧导航栏 */
+    /* 左侧深色导航栏 */
+    .sidebar {
+      width: 240px;
+      min-width: 240px;
+      height: 100vh;
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 100;
+
+      display: flex;
+      flex-direction: column;
+
+      padding: 24px 16px;
+      box-sizing: border-box;
+      background: #17243b;
+      overflow-y: auto;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 32px;
+      color: #ffffff;
+      font-size: 21px;
+      font-weight: 700;
+    }
+
+    .logo-icon {
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9px;
+      background: #3b82f6;
+      color: #ffffff;
+    }
+
+    .menu-title {
+      display: block;
+      width: 100%;
+      margin: 20px 0 10px;
+      padding-left: 12px;
+      box-sizing: border-box;
+      font-size: 12px;
+      color: #8291aa;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      min-height: 44px;
+      flex-shrink: 0;
+      padding: 0 12px;
+      margin-bottom: 6px;
+      box-sizing: border-box;
+      text-decoration: none;
+      color: #c2ccdc;
+      font-size: 14px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .menu-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      min-width: 24px;
+      margin-right: 10px;
+      color: #9eacc2;
+    }
+
+    .menu-item:hover {
+      background: #263a59;
+      color: #ffffff;
+    }
+
+    .menu-item.active {
+      background: #2f5fa8;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .menu-item.active .menu-icon {
+      color: #ffffff;
+    }
+
+    .main {
+      flex: 1;
+      min-width: 0;
+      margin-left: 240px;
+      box-sizing: border-box;
+      background: #f5f7fb;
+    }
+
+    .topbar {
+      height: 70px;
+      background: white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 35px;
+      border-bottom: 1px solid #e8edf4;
+    }
+
+    .topbar small {
+      color: #8793a5;
+    }
+
+    .content {
+      padding: 30px 35px;
+    }
+
+    .page-title {
+      font-size: 25px;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      color: #8995a7;
+      margin-top: 9px;
+      font-size: 13px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin: 28px 0;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 23px;
+      border-radius: 12px;
+      border: 1px solid #e9edf3;
+    }
+
+    .stat-label {
+      color: #8a96a8;
+      font-size: 13px;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: bold;
+      margin-top: 13px;
+    }
+
+    .panel {
+      background: white;
+      border-radius: 12px;
+      border: 1px solid #e9edf3;
+      padding: 24px;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+      flex-wrap: wrap;
+      margin: 22px 0;
+    }
+
+    .search {
+      display: flex;
+      gap: 10px;
+      flex: 1;
+      max-width: 520px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid #dce3ec;
+      border-radius: 7px;
+      outline: none;
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: #347bd0;
+    }
+
+    button {
+      border: none;
+      border-radius: 7px;
+      padding: 11px 17px;
+      cursor: pointer;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .primary {
+      background: #286dc1;
+      color: white;
+    }
+
+    .primary:hover {
+      background: #1d5da9;
+    }
+
+    .secondary {
+      background: #edf2f8;
+      color: #526176;
+    }
+
+    .danger {
+      color: #dc5353;
+      background: #fff0f0;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 750px;
+    }
+
+    th {
+      text-align: left;
+      color: #8491a4;
+      font-size: 12px;
+      font-weight: 500;
+      background: #f8fafc;
+      padding: 15px 12px;
+    }
+
+    td {
+      padding: 17px 12px;
+      border-bottom: 1px solid #edf0f5;
+      font-size: 13px;
+    }
+
+    .code {
+      color: #3479c5;
+      font-weight: 600;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+    }
+
+    .enabled {
+      color: #15966c;
+      background: #e6f7f0;
+    }
+
+    .disabled {
+      color: #8792a2;
+      background: #edf0f4;
+    }
+
+    .actions {
+      display: flex;
+      gap: 7px;
+    }
+
+    .actions button {
+      padding: 7px 10px;
+    }
+
+    .empty {
+      text-align: center;
+      color: #98a2b1;
+      padding: 45px;
+    }
+
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .48);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 10;
+    }
+
+    .modal {
+      background: white;
+      width: 520px;
+      max-width: 100%;
+      border-radius: 13px;
+      padding: 26px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      font-size: 19px;
+      font-weight: bold;
+    }
+
+    .close {
+      cursor: pointer;
+      color: #8995a5;
+      font-size: 22px;
+    }
+
+    .form-group {
+      margin-bottom: 17px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 8px;
+      color: #536176;
+    }
+
+    .required {
+      color: #e45d5d;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 25px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 25px;
+      right: 25px;
+      background: #17243b;
+      color: white;
+      padding: 13px 22px;
+      border-radius: 8px;
+      display: none;
+      z-index: 20;
+      max-width: 80vw;
+    }
+
+    @media(max-width: 760px) {
+      .sidebar {
+        display: none;
+      }
+
+      .content {
+        padding: 20px 14px;
+      }
+
+      .topbar {
+        padding: 0 16px;
+      }
+
+      .stats {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <link rel="stylesheet" href="/sidebar.css">
+</head>
+
+<body>
+
+<div class="layout">
+
+  <!-- 左侧导航 -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">C</div>
+      <span>ChipFlow</span>
+    </div>
+
+    <div class="menu-title">运营管理</div>
+
+    <a href="/dashboard.html" class="menu-item">
+      <span class="menu-icon">▦</span>运营总览
+    </a>
+
+    <a href="/products.html" class="menu-item active">
+      <span class="menu-icon">▣</span>产品管理
+    </a>
+
+    <a href="/process-routes.html" class="menu-item">
+      <span class="menu-icon">⌘</span>工艺路线
+    </a>
+
+    <a href="/work-orders.html" class="menu-item">
+      <span class="menu-icon">▤</span>生产工单
+    </a>
+
+    <div class="menu-title">生产执行</div>
+
+    <a href="/production-lots.html" class="menu-item">
+      <span class="menu-icon">▧</span>生产批次
+    </a>
+
+    <a href="/operation-tasks.html" class="menu-item">
+      <span class="menu-icon">☷</span>工序任务
+    </a>
+
+    <a href="/production-reports.html" class="menu-item">
+      <span class="menu-icon">▤</span>生产报工
+    </a>
+
+    <div class="menu-title">质量与追溯</div>
+
+    <a href="/chips.html" class="menu-item">
+      <span class="menu-icon">◇</span>芯片追溯
+    </a>
+
+    <div class="menu-title">系统管理</div>
+
+    <a href="/users.html" class="menu-item">
+      <span class="menu-icon">♙</span>用户管理
+    </a>
+  </aside>
+
+  <main class="main">
+
+    <header class="topbar">
+      <div>产品管理 / 产品列表</div>
+      <small>ChipFlow 智能制造运营平台</small>
+    </header>
+
+    <section class="content">
+
+      <h1 class="page-title">产品管理</h1>
+      <p class="subtitle">
+        管理芯片产品档案，维护产品规格及启用状态
+      </p>
+
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-label">产品总数</div>
+          <div class="stat-value" id="totalCount">0</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">启用产品</div>
+          <div class="stat-value" id="activeCount">0</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">停用产品</div>
+          <div class="stat-value" id="disabledCount">0</div>
+        </div>
+      </div>
+
+      <div class="panel">
+
+        <h3>产品档案</h3>
+
+        <div class="toolbar">
+          <div class="search">
+            <input
+                    id="searchInput"
+                    placeholder="输入产品编号或产品名称搜索"
+            >
+            <button class="secondary" onclick="renderProducts()">
+              搜索
+            </button>
+          </div>
+
+          <button class="primary" onclick="openCreateModal()">
+            + 新增产品
+          </button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+            <tr>
+              <th>ID</th>
+              <th>产品编号</th>
+              <th>产品名称</th>
+              <th>产品类型</th>
+              <th>规格</th>
+              <th>单位</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+            </thead>
+
+            <tbody id="productTable">
+            <tr>
+              <td colspan="8" class="empty">正在加载产品数据...</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 新增/编辑弹窗 -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+
+    <div class="modal-header">
+      <span id="modalTitle">新增产品</span>
+      <span class="close" onclick="closeModal()">×</span>
+    </div>
+
+    <form id="productForm">
+
+      <div class="form-group">
+        <label>产品编号 <span class="required">*</span></label>
+        <input id="productCode" required maxlength="50"
+               placeholder="例如 CHIP-001">
+      </div>
+
+      <div class="form-group">
+        <label>产品名称 <span class="required">*</span></label>
+        <input id="productName" required maxlength="100"
+               placeholder="请输入产品名称">
+      </div>
+
+      <div class="form-group">
+        <label>产品类型</label>
+        <input id="productType" maxlength="50"
+               placeholder="例如 CPU、GPU、MCU">
+      </div>
+
+      <div class="form-group">
+        <label>产品规格</label>
+        <input id="specification" maxlength="255"
+               placeholder="例如 7nm、5nm">
+      </div>
+
+      <div class="form-group">
+        <label>计量单位</label>
+        <input id="unit" maxlength="20" value="颗">
+      </div>
+
+      <div class="form-group" id="statusGroup" style="display:none">
+        <label>产品状态</label>
+        <select id="status">
+          <option value="1">启用</option>
+          <option value="0">停用</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>产品描述</label>
+        <textarea id="description" rows="3"
+                  placeholder="请输入产品描述"></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="secondary"
+                onclick="closeModal()">取消</button>
+        <button type="submit" class="primary">保存产品</button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const API = "/api/products";
+
+  let products = [];
+  let editingId = null;
+
+  const $ = id => document.getElementById(id);
+
+  function showToast(message) {
+    const toast = $("toast");
+    toast.textContent = message;
+    toast.style.display = "block";
+
+    setTimeout(() => {
+      toast.style.display = "none";
+    }, 2500);
+  }
+
+  async function request(url, options = {}) {
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...options.headers
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || result.code !== 200) {
+      throw new Error(result.message || "请求失败");
+    }
+
+    return result.data;
+  }
+
+  // 加载产品
+  async function loadProducts() {
+    try {
+      products = await request(API) || [];
+      renderProducts();
+      updateStatistics();
+    } catch (error) {
+      $("productTable").innerHTML = `
+                <tr>
+                    <td colspan="8" class="empty">
+                        加载失败：${escapeHtml(error.message)}
+                    </td>
+                </tr>
+            `;
+      showToast(error.message);
+    }
+  }
+
+  // 防止产品名称等内容被当作 HTML 执行
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]);
+  }
+
+  // 渲染产品列表
+  function renderProducts() {
+    const keyword = $("searchInput").value.trim().toLowerCase();
+
+    const filtered = products.filter(item =>
+            (item.productCode || "").toLowerCase().includes(keyword) ||
+            (item.productName || "").toLowerCase().includes(keyword)
+    );
+
+    if (filtered.length === 0) {
+      $("productTable").innerHTML = `
+                <tr>
+                    <td colspan="8" class="empty">暂无产品数据</td>
+                </tr>
+            `;
+      return;
+    }
+
+    $("productTable").innerHTML = filtered.map(item => `
+            <tr>
+                <td>${item.id}</td>
+                <td class="code">${escapeHtml(item.productCode)}</td>
+                <td>${escapeHtml(item.productName)}</td>
+                <td>${escapeHtml(item.productType || "-")}</td>
+                <td>${escapeHtml(item.specification || "-")}</td>
+                <td>${escapeHtml(item.unit || "颗")}</td>
+                <td>
+                    <span class="status ${item.status === 1 ? "enabled" : "disabled"}">
+                        ${item.status === 1 ? "启用" : "停用"}
+                    </span>
+                </td>
+                <td>
+                    <div class="actions">
+                        <button class="secondary"
+                            onclick="editProduct(${item.id})">编辑</button>
+                        <button class="danger"
+                            onclick="deleteProduct(${item.id})">删除</button>
+                    </div>
+                </td>
+            </tr>
+        `).join("");
+  }
+
+  // 更新统计数据
+  function updateStatistics() {
+    $("totalCount").textContent = products.length;
+    $("activeCount").textContent =
+            products.filter(item => item.status === 1).length;
+    $("disabledCount").textContent =
+            products.filter(item => item.status === 0).length;
+  }
+
+  // 打开新增弹窗
+  function openCreateModal() {
+    editingId = null;
+    $("productForm").reset();
+    $("unit").value = "颗";
+    $("modalTitle").textContent = "新增产品";
+    $("statusGroup").style.display = "none";
+    $("modalMask").style.display = "flex";
+  }
+
+  // 打开编辑弹窗
+  function editProduct(id) {
+    const product = products.find(item => item.id === id);
+    if (!product) return;
+
+    editingId = id;
+
+    $("productCode").value = product.productCode || "";
+    $("productName").value = product.productName || "";
+    $("productType").value = product.productType || "";
+    $("specification").value = product.specification || "";
+    $("unit").value = product.unit || "颗";
+    $("description").value = product.description || "";
+    $("status").value = String(product.status);
+
+    $("modalTitle").textContent = "编辑产品";
+    $("statusGroup").style.display = "block";
+    $("modalMask").style.display = "flex";
+  }
+
+  function closeModal() {
+    $("modalMask").style.display = "none";
+  }
+
+  // 保存产品：新增或修改
+  $("productForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const data = {
+      productCode: $("productCode").value.trim(),
+      productName: $("productName").value.trim(),
+      productType: $("productType").value.trim(),
+      specification: $("specification").value.trim(),
+      unit: $("unit").value.trim() || "颗",
+      description: $("description").value.trim()
+    };
+
+    if (editingId !== null) {
+      data.status = Number($("status").value);
+    }
+
+    try {
+      if (editingId === null) {
+        await request(API, {
+          method: "POST",
+          body: JSON.stringify(data)
+        });
+        showToast("产品新增成功");
+      } else {
+        await request(`${API}/${editingId}`, {
+          method: "PUT",
+          body: JSON.stringify(data)
+        });
+        showToast("产品修改成功");
+      }
+
+      closeModal();
+      await loadProducts();
+
+    } catch (error) {
+      showToast(error.message);
+    }
+  });
+
+  // 删除产品
+  async function deleteProduct(id) {
+    const product = products.find(item => item.id === id);
+    if (!product) return;
+
+    if (!confirm(`确定删除产品「${product.productName}」吗？`)) {
+      return;
+    }
+
+    try {
+      await request(`${API}/${id}`, {
+        method: "DELETE"
+      });
+
+      showToast("产品删除成功");
+      await loadProducts();
+
+    } catch (error) {
+      showToast(error.message);
+    }
+  }
+
+  $("searchInput").addEventListener("input", renderProducts);
+
+  // 页面初始化
+  loadProducts();
+</script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const currentPath = window.location.pathname;
+
+    document.querySelectorAll('.menu-item').forEach(item => {
+      const linkPath = new URL(item.href).pathname;
+      item.classList.toggle('active', linkPath === currentPath);
+    });
+  });
+</script>
+</body>
+</html>

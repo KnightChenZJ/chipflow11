@@ -1,0 +1,92 @@
+
+-- ==========================================
+-- ChipFlow V1：系统基础数据表
+-- ==========================================
+
+-- 1. 系统用户
+CREATE TABLE sys_user (
+id BIGINT PRIMARY KEY AUTO_INCREMENT,
+username VARCHAR(50) NOT NULL UNIQUE,
+password VARCHAR(255) NOT NULL,
+real_name VARCHAR(50) NOT NULL,
+phone VARCHAR(20),
+email VARCHAR(100),
+status TINYINT NOT NULL DEFAULT 1 COMMENT '1启用 0禁用',
+created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+ON UPDATE CURRENT_TIMESTAMP
+) COMMENT='系统用户';
+
+-- 2. 系统角色
+CREATE TABLE sys_role (
+id BIGINT PRIMARY KEY AUTO_INCREMENT,
+role_code VARCHAR(50) NOT NULL UNIQUE,
+role_name VARCHAR(50) NOT NULL,
+description VARCHAR(255),
+created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) COMMENT='系统角色';
+
+-- 3. 用户角色关联
+CREATE TABLE sys_user_role (
+id BIGINT PRIMARY KEY AUTO_INCREMENT,
+user_id BIGINT NOT NULL,
+role_id BIGINT NOT NULL,
+created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+UNIQUE KEY uk_user_role (user_id, role_id),
+
+CONSTRAINT fk_user_role_user
+FOREIGN KEY (user_id) REFERENCES sys_user(id),
+
+CONSTRAINT fk_user_role_role
+FOREIGN KEY (role_id) REFERENCES sys_role(id)
+) COMMENT='用户角色关联';
+
+-- 4. 产品
+CREATE TABLE product (
+id BIGINT PRIMARY KEY AUTO_INCREMENT,
+product_code VARCHAR(50) NOT NULL UNIQUE,
+product_name VARCHAR(100) NOT NULL,
+product_type VARCHAR(50),
+specification VARCHAR(255),
+unit VARCHAR(20) NOT NULL DEFAULT '颗',
+status TINYINT NOT NULL DEFAULT 1,
+description TEXT,
+created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+ON UPDATE CURRENT_TIMESTAMP
+) COMMENT='芯片产品';
+
+-- 5. 生产线
+CREATE TABLE production_line (
+id BIGINT PRIMARY KEY AUTO_INCREMENT,
+line_code VARCHAR(50) NOT NULL UNIQUE,
+line_name VARCHAR(100) NOT NULL,
+workshop VARCHAR(100),
+capacity_per_day INT,
+status TINYINT NOT NULL DEFAULT 1 COMMENT '1正常 0停用',
+description VARCHAR(255),
+created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+ON UPDATE CURRENT_TIMESTAMP
+) COMMENT='生产线';
+
+-- 6. 生产设备
+CREATE TABLE equipment (
+id BIGINT PRIMARY KEY AUTO_INCREMENT,
+equipment_code VARCHAR(50) NOT NULL UNIQUE,
+equipment_name VARCHAR(100) NOT NULL,
+equipment_type VARCHAR(50),
+manufacturer VARCHAR(100),
+model VARCHAR(100),
+production_line_id BIGINT,
+status VARCHAR(30) NOT NULL DEFAULT 'IDLE'
+COMMENT 'IDLE空闲 RUNNING运行 MAINTENANCE维修 FAULT故障',
+last_maintenance_at DATETIME,
+created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+ON UPDATE CURRENT_TIMESTAMP,
+
+CONSTRAINT fk_equipment_line
+FOREIGN KEY (production_line_id) REFERENCES production_line(id)
+) COMMENT='生产设备';

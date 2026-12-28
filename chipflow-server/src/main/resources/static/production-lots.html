@@ -1,0 +1,842 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>生产批次管理 - ChipFlow</title>
+  <style>
+    :root {
+      --sidebar: #17243b;
+      --primary: #3768e5;
+      --bg: #f3f6fb;
+      --panel: #fff;
+      --ink: #17243b;
+      --muted: #8290a8;
+      --line: #e8edf5;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    .layout { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 235px;
+      background: var(--sidebar);
+      color: #fff;
+      padding: 25px 16px;
+      flex-shrink: 0;
+    }
+
+    .logo {
+      font-size: 22px;
+      font-weight: 700;
+      padding: 5px 12px 30px;
+    }
+
+    .logo small {
+      display: block;
+      color: #8796b2;
+      font-size: 11px;
+      font-weight: 400;
+      margin-top: 7px;
+    }
+
+    .nav-title {
+      color: #8190aa;
+      font-size: 11px;
+      padding: 16px 12px 9px;
+    }
+
+    .nav-item {
+      display: block;
+      padding: 12px;
+      color: #bdc8da;
+      text-decoration: none;
+      border-radius: 7px;
+      margin-bottom: 5px;
+      font-size: 14px;
+    }
+
+    .nav-item:hover, .nav-item.active {
+      background: #2c3c5a;
+      color: #fff;
+    }
+
+    .main { flex: 1; min-width: 0; }
+
+    .topbar {
+      height: 70px;
+      background: white;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 35px;
+    }
+
+    .topbar-title { font-weight: 600; }
+
+    .user {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .content { padding: 30px 35px; }
+
+    .page-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+
+    h1 { font-size: 23px; margin: 0 0 8px; }
+
+    .subtitle { color: var(--muted); font-size: 13px; }
+
+    button {
+      border: 0;
+      cursor: pointer;
+      border-radius: 6px;
+      padding: 10px 16px;
+      font-size: 13px;
+    }
+
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-light { background: #eef2f8; color: #52627c; }
+    .btn-success { background: #e6f7ef; color: #15945b; }
+    .btn-warning { background: #fff4df; color: #bd811b; }
+    .btn-danger { background: #fff0ef; color: #d64c43; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .stat-card, .panel {
+      background: white;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+    }
+
+    .stat-card { padding: 20px; }
+
+    .stat-label { color: var(--muted); font-size: 13px; }
+
+    .stat-value {
+      font-size: 27px;
+      font-weight: 700;
+      margin-top: 12px;
+    }
+
+    .panel { padding: 22px; }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .filters { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    input, select, textarea {
+      border: 1px solid #dfe5ef;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 13px;
+      outline: none;
+      background: white;
+      color: var(--ink);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .search { width: 220px; }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      white-space: nowrap;
+    }
+
+    th {
+      background: #f7f9fc;
+      color: #78869d;
+      font-size: 12px;
+      font-weight: 500;
+      text-align: left;
+      padding: 14px 12px;
+    }
+
+    td {
+      border-bottom: 1px solid var(--line);
+      padding: 15px 12px;
+      font-size: 13px;
+    }
+
+    .lot-code { color: var(--primary); font-weight: 600; }
+
+    .status {
+      display: inline-block;
+      padding: 5px 9px;
+      border-radius: 20px;
+      font-size: 11px;
+    }
+
+    .CREATED { background: #edf1f7; color: #65738a; }
+    .IN_PROGRESS { background: #e8f0ff; color: #3768e5; }
+    .COMPLETED { background: #e6f7ef; color: #15945b; }
+    .HOLD { background: #fff4df; color: #bd811b; }
+
+    .actions { display: flex; gap: 6px; }
+    .actions button { padding: 7px 10px; }
+
+    .empty {
+      text-align: center;
+      padding: 45px;
+      color: var(--muted);
+    }
+
+    .modal-mask {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 27, 48, .45);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 10;
+    }
+
+    .modal {
+      width: 480px;
+      max-width: 100%;
+      background: white;
+      border-radius: 12px;
+      padding: 25px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+
+    .modal-header h2 { margin: 0; font-size: 18px; }
+
+    .close {
+      background: transparent;
+      font-size: 22px;
+      color: var(--muted);
+      padding: 0 5px;
+    }
+
+    .form-group { margin-bottom: 17px; }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+    }
+
+    .form-tip {
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 6px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .message {
+      position: fixed;
+      top: 85px;
+      right: 25px;
+      background: #17243b;
+      color: white;
+      padding: 13px 20px;
+      border-radius: 7px;
+      font-size: 13px;
+      display: none;
+      z-index: 20;
+    }
+
+    @media(max-width: 900px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .sidebar { width: 190px; }
+    }
+
+    @media(max-width: 760px) {
+      .sidebar { display: none; }
+      .content { padding: 20px 15px; }
+      .topbar { padding: 0 15px; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .page-heading { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+  <link rel="stylesheet" href="/sidebar.css">
+</head>
+
+<body>
+<div class="layout">
+
+  <!-- 左侧导航 -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">C</div>
+      <span>ChipFlow</span>
+    </div>
+
+    <div class="menu-title">运营管理</div>
+
+    <a href="/dashboard.html" class="menu-item">
+      <span class="menu-icon">▦</span>运营总览
+    </a>
+
+    <a href="/products.html" class="menu-item">
+      <span class="menu-icon">▣</span>产品管理
+    </a>
+
+    <a href="/process-routes.html" class="menu-item">
+      <span class="menu-icon">⌘</span>工艺路线
+    </a>
+
+    <a href="/work-orders.html" class="menu-item">
+      <span class="menu-icon">▤</span>生产工单
+    </a>
+
+    <div class="menu-title">生产执行</div>
+
+    <a href="/production-lots.html" class="menu-item active">
+      <span class="menu-icon">▧</span>生产批次
+    </a>
+
+    <a href="/operation-tasks.html" class="menu-item">
+      <span class="menu-icon">☷</span>工序任务
+    </a>
+
+    <a href="/production-reports.html" class="menu-item">
+      <span class="menu-icon">▤</span>生产报工
+    </a>
+
+    <div class="menu-title">质量与追溯</div>
+
+    <a href="/chips.html" class="menu-item">
+      <span class="menu-icon">◇</span>芯片追溯
+    </a>
+
+    <div class="menu-title">系统管理</div>
+
+    <a href="/users.html" class="menu-item">
+      <span class="menu-icon">♙</span>用户管理
+    </a>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title">生产批次管理</div>
+      <div class="user">ChipFlow · 管理控制台</div>
+    </header>
+
+    <section class="content">
+      <div class="page-heading">
+        <div>
+          <h1>生产批次</h1>
+          <div class="subtitle">管理生产工单下的批次拆分、启动与生产状态</div>
+        </div>
+        <button class="btn-primary" onclick="openCreateModal()">＋ 新建批次</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-label">批次总数</div>
+          <div class="stat-value" id="totalCount">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">待生产</div>
+          <div class="stat-value" id="createdCount">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">生产中</div>
+          <div class="stat-value" id="progressCount">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">已完工</div>
+          <div class="stat-value" id="completedCount">0</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="toolbar">
+          <div class="filters">
+            <input class="search" id="keyword"
+                   placeholder="搜索批次编号或工单编号"
+                   oninput="renderTable()">
+
+            <select id="statusFilter" onchange="renderTable()">
+              <option value="">全部状态</option>
+              <option value="CREATED">待生产</option>
+              <option value="IN_PROGRESS">生产中</option>
+              <option value="COMPLETED">已完工</option>
+              <option value="HOLD">暂停</option>
+            </select>
+          </div>
+
+          <button class="btn-light" onclick="loadLots()">刷新数据</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+            <tr>
+              <th>批次编号</th>
+              <th>所属工单</th>
+              <th>计划数量</th>
+              <th>投入数量</th>
+              <th>完工数量</th>
+              <th>合格数量</th>
+              <th>不良数量</th>
+              <th>状态</th>
+              <th>开始时间</th>
+              <th>操作</th>
+            </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">新建生产批次</h2>
+      <button class="close" onclick="closeModal()">×</button>
+    </div>
+
+    <form id="lotForm" onsubmit="saveLot(event)">
+      <div class="form-group">
+        <label>所属生产工单 *</label>
+        <select id="workOrderId" required>
+          <option value="">请选择生产工单</option>
+        </select>
+        <div class="form-tip">只允许选择待生产或生产中的工单。</div>
+      </div>
+
+      <div class="form-group">
+        <label>批次计划数量 *</label>
+        <input id="plannedQty" type="number" min="1"
+               placeholder="请输入批次计划数量" required>
+        <div class="form-tip" id="remainingTip">
+          请先选择生产工单。
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-light" onclick="closeModal()">取消</button>
+        <button type="submit" class="btn-primary" id="saveBtn">创建批次</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="message" id="message"></div>
+
+<script>
+  const API_BASE = "/api";
+
+  let lots = [];
+  let workOrders = [];
+  let editingId = null;
+
+  async function request(url, options = {}) {
+    const response = await fetch(API_BASE + url, {
+      headers: {
+        "Content-Type": "application/json"
+      },
+      ...options
+    });
+
+    let result;
+
+    try {
+      result = await response.json();
+    } catch (error) {
+      throw new Error("服务器返回了无法解析的数据");
+    }
+
+    if (!response.ok || result.code !== 200) {
+      throw new Error(result.message || "请求失败");
+    }
+
+    return result.data;
+  }
+
+  function showMessage(message) {
+    const element = document.getElementById("message");
+    element.textContent = message;
+    element.style.display = "block";
+
+    setTimeout(() => {
+      element.style.display = "none";
+    }, 2500);
+  }
+
+  function formatTime(value) {
+    if (!value) return "-";
+    return String(value).replace("T", " ").substring(0, 16);
+  }
+
+  function statusText(status) {
+    const map = {
+      CREATED: "待生产",
+      IN_PROGRESS: "生产中",
+      COMPLETED: "已完工",
+      HOLD: "暂停"
+    };
+
+    return map[status] || status;
+  }
+
+  async function loadLots() {
+    try {
+      lots = await request("/production-lots");
+      renderTable();
+      renderStats();
+    } catch (error) {
+      showMessage(error.message);
+    }
+  }
+
+  async function loadWorkOrders() {
+    workOrders = await request("/work-orders");
+  }
+
+  function renderStats() {
+    document.getElementById("totalCount").textContent = lots.length;
+
+    document.getElementById("createdCount").textContent =
+            lots.filter(item => item.status === "CREATED").length;
+
+    document.getElementById("progressCount").textContent =
+            lots.filter(item => item.status === "IN_PROGRESS").length;
+
+    document.getElementById("completedCount").textContent =
+            lots.filter(item => item.status === "COMPLETED").length;
+  }
+
+  function renderTable() {
+    const keyword = document.getElementById("keyword").value.trim().toLowerCase();
+    const status = document.getElementById("statusFilter").value;
+
+    const filtered = lots.filter(item => {
+      const matchesKeyword =
+              (item.lotCode || "").toLowerCase().includes(keyword) ||
+              (item.workOrderCode || "").toLowerCase().includes(keyword);
+
+      const matchesStatus = !status || item.status === status;
+
+      return matchesKeyword && matchesStatus;
+    });
+
+    const tbody = document.getElementById("tableBody");
+
+    if (!filtered.length) {
+      tbody.innerHTML = `
+                <tr>
+                    <td colspan="10" class="empty">暂无生产批次数据</td>
+                </tr>
+            `;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(item => {
+      let actions = "";
+
+      if (item.status === "CREATED") {
+        actions = `
+                    <button class="btn-light" onclick="openEditModal(${item.id})">编辑</button>
+                    <button class="btn-success" onclick="startLot(${item.id})">启动</button>
+                `;
+      } else if (item.status === "IN_PROGRESS") {
+        actions = `
+                    <button class="btn-warning" onclick="holdLot(${item.id})">暂停</button>
+                `;
+      } else if (item.status === "HOLD") {
+        actions = `
+                    <button class="btn-success" onclick="resumeLot(${item.id})">恢复</button>
+                `;
+      }
+
+      return `
+                <tr>
+                    <td class="lot-code">${item.lotCode || "-"}</td>
+                    <td>${item.workOrderCode || "-"}</td>
+                    <td>${item.plannedQty ?? 0}</td>
+                    <td>${item.inputQty ?? 0}</td>
+                    <td>${item.completedQty ?? 0}</td>
+                    <td>${item.goodQty ?? 0}</td>
+                    <td>${item.defectQty ?? 0}</td>
+                    <td>
+                        <span class="status ${item.status}">
+                            ${statusText(item.status)}
+                        </span>
+                    </td>
+                    <td>${formatTime(item.startedAt)}</td>
+                    <td><div class="actions">${actions}</div></td>
+                </tr>
+            `;
+    }).join("");
+  }
+
+  async function openCreateModal() {
+    editingId = null;
+    document.getElementById("lotForm").reset();
+    document.getElementById("modalTitle").textContent = "新建生产批次";
+    document.getElementById("saveBtn").textContent = "创建批次";
+    document.getElementById("workOrderId").disabled = false;
+
+    await fillWorkOrderOptions();
+
+    document.getElementById("remainingTip").textContent = "请先选择生产工单。";
+    document.getElementById("modalMask").style.display = "flex";
+  }
+
+  async function fillWorkOrderOptions(selectedId = null) {
+    const select = document.getElementById("workOrderId");
+
+    select.innerHTML = '<option value="">请选择生产工单</option>';
+
+    const available = workOrders.filter(item =>
+            item.status === "CREATED" || item.status === "IN_PROGRESS"
+    );
+
+    available.forEach(item => {
+      const option = new Option(
+              `${item.orderCode}（计划 ${item.plannedQty}）`,
+              item.id
+      );
+
+      select.add(option);
+    });
+
+    if (selectedId !== null) {
+      select.value = selectedId;
+    }
+  }
+
+  async function updateRemainingTip() {
+    const workOrderId = document.getElementById("workOrderId").value;
+
+    if (!workOrderId) {
+      document.getElementById("remainingTip").textContent =
+              "请先选择生产工单。";
+      return;
+    }
+
+    const order = workOrders.find(
+            item => Number(item.id) === Number(workOrderId)
+    );
+
+    if (!order) return;
+
+    const allocated = lots
+            .filter(item => Number(item.workOrderId) === Number(workOrderId))
+            .reduce((sum, item) => sum + Number(item.plannedQty || 0), 0);
+
+    const currentLot = editingId
+            ? lots.find(item => Number(item.id) === Number(editingId))
+            : null;
+
+    const remaining = Number(order.plannedQty) - allocated
+            + Number(currentLot?.plannedQty || 0);
+
+    document.getElementById("remainingTip").textContent =
+            `工单计划数量：${order.plannedQty}，当前最多可分配：${remaining}`;
+  }
+
+  document.getElementById("workOrderId").addEventListener(
+          "change",
+          updateRemainingTip
+  );
+
+  function openEditModal(id) {
+    const item = lots.find(lot => Number(lot.id) === Number(id));
+
+    if (!item || item.status !== "CREATED") {
+      showMessage("只有待生产批次可以编辑");
+      return;
+    }
+
+    editingId = id;
+
+    document.getElementById("lotForm").reset();
+    document.getElementById("modalTitle").textContent = "编辑生产批次";
+    document.getElementById("saveBtn").textContent = "保存修改";
+
+    fillWorkOrderOptions(item.workOrderId);
+
+    document.getElementById("workOrderId").disabled = true;
+    document.getElementById("plannedQty").value = item.plannedQty;
+
+    document.getElementById("modalMask").style.display = "flex";
+
+    updateRemainingTip();
+  }
+
+  async function saveLot(event) {
+    event.preventDefault();
+
+    const workOrderId = document.getElementById("workOrderId").value;
+    const plannedQty = Number(document.getElementById("plannedQty").value);
+
+    if (!editingId && !workOrderId) {
+      showMessage("请选择生产工单");
+      return;
+    }
+
+    if (!Number.isInteger(plannedQty) || plannedQty <= 0) {
+      showMessage("批次计划数量必须是大于0的整数");
+      return;
+    }
+
+    const payload = {
+      plannedQty: plannedQty
+    };
+
+    let url;
+    let method;
+
+    if (editingId) {
+      url = "/production-lots/" + editingId;
+      method = "PUT";
+    } else {
+      url = "/production-lots";
+      method = "POST";
+      payload.workOrderId = Number(workOrderId);
+    }
+
+    try {
+      await request(url, {
+        method,
+        body: JSON.stringify(payload)
+      });
+
+      showMessage(editingId ? "批次修改成功" : "批次创建成功");
+
+      closeModal();
+
+      await loadLots();
+      await loadWorkOrders();
+
+    } catch (error) {
+      showMessage(error.message);
+    }
+  }
+
+  async function startLot(id) {
+    if (!confirm("确定启动这个生产批次吗？")) return;
+
+    try {
+      await request(`/production-lots/${id}/start`, {
+        method: "PUT"
+      });
+
+      showMessage("批次已启动");
+      await loadLots();
+
+    } catch (error) {
+      showMessage(error.message);
+    }
+  }
+
+  async function holdLot(id) {
+    if (!confirm("确定暂停这个生产批次吗？")) return;
+
+    try {
+      await request(`/production-lots/${id}/hold`, {
+        method: "PUT"
+      });
+
+      showMessage("批次已暂停");
+      await loadLots();
+
+    } catch (error) {
+      showMessage(error.message);
+    }
+  }
+
+  async function resumeLot(id) {
+    if (!confirm("确定恢复这个生产批次吗？")) return;
+
+    try {
+      await request(`/production-lots/${id}/resume`, {
+        method: "PUT"
+      });
+
+      showMessage("批次已恢复");
+      await loadLots();
+
+    } catch (error) {
+      showMessage(error.message);
+    }
+  }
+
+  function closeModal() {
+    document.getElementById("modalMask").style.display = "none";
+    document.getElementById("workOrderId").disabled = false;
+    editingId = null;
+  }
+
+  async function init() {
+    try {
+      await loadWorkOrders();
+      await loadLots();
+    } catch (error) {
+      showMessage(error.message);
+    }
+  }
+
+  init();
+</script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const currentPath = window.location.pathname;
+
+    document.querySelectorAll('.nav-item').forEach(item => {
+      const linkPath = new URL(item.href).pathname;
+
+      item.classList.toggle('active', linkPath === currentPath);
+    });
+  });
+</script>
+</body>
+</html>

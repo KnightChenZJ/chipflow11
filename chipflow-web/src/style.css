@@ -1,0 +1,122 @@
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+  font-family: "Microsoft YaHei", Arial, sans-serif;
+  color: #26344d;
+}
+
+body {
+  background: #f5f7fb;
+}
+
+.app-layout {
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: 240px;
+  height: 100vh;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 20;
+  background: #17243b;
+  color: #fff;
+  padding: 26px 16px;
+  overflow-y: auto;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 22px;
+  font-weight: bold;
+  padding: 8px 12px 35px;
+  color: #fff;
+}
+
+.logo-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #3187ef;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 21px;
+}
+
+.menu-title {
+  color: #8492aa;
+  font-size: 12px;
+  padding: 18px 12px 9px;
+}
+
+.menu-item {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 13px;
+  margin-bottom: 5px;
+  border-radius: 7px;
+  color: #b9c5d8;
+  font-size: 14px;
+  text-decoration: none;
+  transition: all 0.2s;
+}
+
+.menu-item:hover {
+  color: #fff;
+  background: #263752;
+}
+
+.menu-item.router-link-active {
+  color: #fff;
+  background: #2878dc;
+}
+
+.menu-icon {
+  width: 20px;
+  text-align: center;
+  font-size: 17px;
+}
+
+.main {
+  margin-left: 240px;
+  min-height: 100vh;
+  width: calc(100% - 240px);
+}
+
+.content {
+  padding: 28px 30px;
+  min-height: calc(100vh - 70px);
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    display: none;
+  }
+
+  .main {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .content {
+    padding: 18px 14px;
+  }
+
+  .topbar {
+    padding: 0 15px;
+  }
+}

@@ -1,0 +1,884 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>工序步骤管理 - ChipFlow</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      background: #f3f6fb;
+      color: #1e293b;
+    }
+
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 235px;
+      background: #17243b;
+      color: white;
+      padding: 26px 16px;
+      flex-shrink: 0;
+    }
+
+    .logo {
+      font-size: 22px;
+      font-weight: bold;
+      padding: 8px 12px 35px;
+    }
+
+    .logo span {
+      color: #55a6ff;
+    }
+
+    .nav-title {
+      color: #8291a9;
+      font-size: 12px;
+      padding: 12px;
+    }
+
+    .nav-item {
+      display: block;
+      padding: 13px 15px;
+      margin: 5px 0;
+      border-radius: 8px;
+      color: #bdc8d9;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .nav-item:hover {
+      background: #263b5b;
+      color: white;
+    }
+
+    .nav-item.active {
+      background: #2864b4;
+      color: white;
+    }
+
+    .main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .topbar {
+      height: 70px;
+      background: white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 35px;
+      border-bottom: 1px solid #e8edf4;
+    }
+
+    .topbar small {
+      color: #8793a5;
+    }
+
+    .content {
+      padding: 30px 35px;
+    }
+
+    .back-link {
+      color: #2864b4;
+      cursor: pointer;
+      font-size: 13px;
+      margin-bottom: 18px;
+      display: inline-block;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+
+    .page-header h2 {
+      font-size: 23px;
+      margin-bottom: 8px;
+    }
+
+    .page-header p {
+      color: #8793a5;
+      font-size: 13px;
+    }
+
+    button {
+      border: none;
+      border-radius: 7px;
+      padding: 10px 16px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    button:hover {
+      opacity: .85;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: .5;
+    }
+
+    .primary {
+      background: #2864b4;
+      color: white;
+    }
+
+    .secondary {
+      background: #eef3f9;
+      color: #3b506d;
+    }
+
+    .danger {
+      background: #fff0f0;
+      color: #d14343;
+    }
+
+    .success {
+      background: #e7f7ee;
+      color: #16834b;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-bottom: 25px;
+    }
+
+    .summary-card {
+      background: white;
+      padding: 22px;
+      border-radius: 12px;
+      box-shadow: 0 3px 12px rgba(30, 50, 80, .04);
+    }
+
+    .summary-card p {
+      color: #8793a5;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    .summary-card strong {
+      font-size: 27px;
+    }
+
+    .table-card {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 3px 12px rgba(30, 50, 80, .04);
+    }
+
+    .table-title {
+      font-size: 17px;
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 900px;
+    }
+
+    th, td {
+      padding: 15px 12px;
+      text-align: left;
+      border-bottom: 1px solid #edf0f5;
+      font-size: 13px;
+    }
+
+    th {
+      color: #8793a5;
+      font-weight: 500;
+      background: #fafbfd;
+    }
+
+    td {
+      color: #34445d;
+    }
+
+    .step-number {
+      width: 30px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #eaf2fc;
+      color: #2864b4;
+      border-radius: 8px;
+      font-weight: bold;
+    }
+
+    .quality-tag {
+      display: inline-block;
+      padding: 5px 10px;
+      background: #fff2e8;
+      color: #d97732;
+      border-radius: 20px;
+      font-size: 12px;
+    }
+
+    .normal-tag {
+      display: inline-block;
+      padding: 5px 10px;
+      background: #eef3f9;
+      color: #61728b;
+      border-radius: 20px;
+      font-size: 12px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 55px 20px;
+      color: #9aa5b5;
+    }
+
+    .notice {
+      padding: 14px 18px;
+      background: #eef5ff;
+      color: #35679f;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .modal-mask {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 25, 40, .45);
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal {
+      background: white;
+      width: 520px;
+      max-width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 13px;
+      padding: 28px;
+    }
+
+    .modal h3 {
+      margin-bottom: 23px;
+    }
+
+    .form-item {
+      margin-bottom: 17px;
+    }
+
+    .form-item label {
+      display: block;
+      font-size: 13px;
+      color: #526178;
+      margin-bottom: 8px;
+    }
+
+    .form-item input,
+    .form-item textarea,
+    .form-item select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #dce3ed;
+      border-radius: 7px;
+      outline: none;
+      font-size: 13px;
+      background: white;
+    }
+
+    .form-item input:focus,
+    .form-item textarea:focus,
+    .form-item select:focus {
+      border-color: #4386d5;
+    }
+
+    .form-item textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 25px;
+    }
+
+    @media(max-width: 760px) {
+      .sidebar {
+        display: none;
+      }
+
+      .content {
+        padding: 20px 15px;
+      }
+
+      .topbar {
+        padding: 0 18px;
+      }
+
+      .summary {
+        grid-template-columns: 1fr;
+      }
+
+      .page-header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+  </style>
+  <link rel="stylesheet" href="/sidebar.css">
+</head>
+
+<body>
+
+<div class="layout">
+
+  <!-- 左侧导航 -->
+  <aside class="sidebar">
+    <div class="logo"><div class="logo-icon">C</div><span>ChipFlow</span></div>
+
+    <div class="menu-title">生产运营管理</div>
+    <a class="menu-item" href="/index.html"><span class="menu-icon">▦</span>生产总览</a>
+    <a class="menu-item" href="/products.html"><span class="menu-icon">▣</span>产品管理</a>
+    <a class="menu-item" href="/process-routes.html" aria-current="true"><span class="menu-icon">⌘</span>工艺路线</a>
+    <a class="menu-item" href="/module.html?module=work-orders"><span class="menu-icon">▤</span>生产工单</a>
+    <a class="menu-item" href="/production-lots.html"><span class="menu-icon">▧</span>生产批次</a>
+
+    <div class="menu-title">质量与设备管理</div>
+    <a class="menu-item" href="/module.html?module=quality"><span class="menu-icon">◇</span>质量管理</a>
+    <a class="menu-item" href="/module.html?module=equipment"><span class="menu-icon">⚙</span>设备管理</a>
+
+    <div class="menu-title">系统管理</div>
+    <a class="menu-item" href="/module.html?module=users"><span class="menu-icon">♙</span>用户管理</a>
+  </aside>
+  <main class="main">
+
+    <header class="topbar">
+      <div>工艺路线 / 版本管理 / 工序步骤</div>
+      <small>ChipFlow 智能制造运营平台</small>
+    </header>
+
+    <div class="content">
+
+      <div class="back-link" onclick="goBack()">
+        ← 返回版本管理
+      </div>
+
+      <div class="page-header">
+        <div>
+          <h2>工序步骤管理</h2>
+          <p id="versionInfo">正在加载版本信息...</p>
+        </div>
+
+        <button class="primary" id="addButton"
+                onclick="openCreateModal()">
+          + 新增工序
+        </button>
+      </div>
+
+      <div class="notice" id="readonlyNotice">
+        当前版本不是草稿状态，工序只能查看，不能修改。
+      </div>
+
+      <div class="summary">
+
+        <div class="summary-card">
+          <p>工序总数</p>
+          <strong id="totalCount">0</strong>
+        </div>
+
+        <div class="summary-card">
+          <p>质量检测工序</p>
+          <strong id="qualityCount">0</strong>
+        </div>
+
+        <div class="summary-card">
+          <p>总标准工时</p>
+          <strong id="durationCount">0 分钟</strong>
+        </div>
+
+      </div>
+
+      <div class="table-card">
+
+        <div class="table-title">工序列表</div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+            <tr>
+              <th>顺序</th>
+              <th>工序编号</th>
+              <th>工序名称</th>
+              <th>标准工时</th>
+              <th>所需设备类型</th>
+              <th>质量检测</th>
+              <th>工序描述</th>
+              <th>操作</th>
+            </tr>
+            </thead>
+
+            <tbody id="stepTable">
+            <tr>
+              <td colspan="8" class="empty">
+                正在加载...
+              </td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+</div>
+
+<!-- 新增 / 编辑工序弹窗 -->
+<div class="modal-mask" id="modalMask">
+
+  <div class="modal">
+
+    <h3 id="modalTitle">新增工序</h3>
+
+    <input type="hidden" id="stepId">
+
+    <div class="form-item">
+      <label>工序编号 *</label>
+      <input id="stepCode" placeholder="例如：STEP001">
+    </div>
+
+    <div class="form-item">
+      <label>工序名称 *</label>
+      <input id="stepName" placeholder="例如：晶圆检测">
+    </div>
+
+    <div class="form-item">
+      <label>工序顺序 *</label>
+      <input id="sequenceNo" type="number" min="1"
+             placeholder="例如：1">
+    </div>
+
+    <div class="form-item">
+      <label>标准工时（分钟）</label>
+      <input id="standardDurationMinutes" type="number"
+             min="1" placeholder="例如：30">
+    </div>
+
+    <div class="form-item">
+      <label>所需设备类型</label>
+      <input id="requiredEquipmentType"
+             placeholder="例如：检测设备">
+    </div>
+
+    <div class="form-item">
+      <label>是否质量检测工序</label>
+      <select id="isQualityCheckpoint">
+        <option value="0">否</option>
+        <option value="1">是</option>
+      </select>
+    </div>
+
+    <div class="form-item">
+      <label>工序描述</label>
+      <textarea id="description"
+                placeholder="请输入工序描述"></textarea>
+    </div>
+
+    <div class="modal-actions">
+      <button class="secondary" onclick="closeModal()">取消</button>
+      <button class="primary" onclick="saveStep()">保存</button>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+
+  const versionId = new URLSearchParams(
+          window.location.search
+  ).get("versionId");
+
+  let version = null;
+  let steps = [];
+
+  async function request(url, options = {}) {
+
+    const response = await fetch(url, {
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+      },
+      ...options
+    });
+
+    let result;
+
+    try {
+      result = await response.json();
+    } catch (error) {
+      throw new Error("服务器返回的数据格式不正确");
+    }
+
+    if (!response.ok || result.code !== 200) {
+      throw new Error(result.message || "请求失败");
+    }
+
+    return result.data;
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]);
+  }
+
+  function isDraft() {
+    return version && version.status === "DRAFT";
+  }
+
+  async function loadData() {
+
+    if (!versionId ||
+            !Number.isInteger(Number(versionId)) ||
+            Number(versionId) <= 0) {
+
+      document.getElementById("versionInfo").textContent =
+              "版本ID无效，请从版本管理页面进入。";
+
+      document.getElementById("stepTable").innerHTML =
+              '<tr><td colspan="8" class="empty">无效的版本ID</td></tr>';
+
+      document.getElementById("addButton").style.display = "none";
+
+      return;
+    }
+
+    try {
+
+      version = await request(
+              `/api/process-route-versions/${versionId}`
+      );
+
+      steps = await request(
+              `/api/process-route-versions/${versionId}/steps`
+      );
+
+      document.getElementById("versionInfo").textContent =
+              `版本号：${version.versionNo} · 状态：${version.status}`;
+
+      document.getElementById("addButton").style.display =
+              isDraft() ? "inline-block" : "none";
+
+      document.getElementById("readonlyNotice").style.display =
+              isDraft() ? "none" : "block";
+
+      renderTable();
+
+    } catch (error) {
+
+      document.getElementById("stepTable").innerHTML =
+              `<tr><td colspan="8" class="empty">${escapeHtml(error.message)}</td></tr>`;
+
+      document.getElementById("addButton").style.display = "none";
+
+      alert(error.message);
+    }
+  }
+
+  function renderTable() {
+
+    const qualityCount = steps.filter(
+            step => step.isQualityCheckpoint === 1
+    ).length;
+
+    const durationCount = steps.reduce(
+            (sum, step) => sum + (Number(step.standardDurationMinutes) || 0),
+            0
+    );
+
+    document.getElementById("totalCount").textContent =
+            steps.length;
+
+    document.getElementById("qualityCount").textContent =
+            qualityCount;
+
+    document.getElementById("durationCount").textContent =
+            durationCount + " 分钟";
+
+    const tbody = document.getElementById("stepTable");
+
+    if (steps.length === 0) {
+      tbody.innerHTML = `
+                <tr>
+                    <td colspan="8" class="empty">
+                        当前版本还没有工序，请点击新增工序
+                    </td>
+                </tr>
+            `;
+      return;
+    }
+
+    tbody.innerHTML = steps.map(step => {
+
+      const qualityTag =
+              step.isQualityCheckpoint === 1
+                      ? '<span class="quality-tag">质量检测</span>'
+                      : '<span class="normal-tag">普通工序</span>';
+
+      let actions = "";
+
+      if (isDraft()) {
+        actions = `
+                    <div class="actions">
+                        <button class="secondary"
+                                onclick="editStep(${step.id})">
+                            编辑
+                        </button>
+
+                        <button class="danger"
+                                onclick="deleteStep(${step.id})">
+                            删除
+                        </button>
+                    </div>
+                `;
+      } else {
+        actions = '<span style="color:#9aa5b5">只读</span>';
+      }
+
+      return `
+                <tr>
+                    <td>
+                        <span class="step-number">
+                            ${step.sequenceNo}
+                        </span>
+                    </td>
+
+                    <td>${escapeHtml(step.stepCode)}</td>
+
+                    <td><strong>${escapeHtml(step.stepName)}</strong></td>
+
+                    <td>
+                        ${step.standardDurationMinutes == null
+              ? "-"
+              : escapeHtml(step.standardDurationMinutes) + " 分钟"}
+                    </td>
+
+                    <td>${escapeHtml(step.requiredEquipmentType || "-")}</td>
+
+                    <td>${qualityTag}</td>
+
+                    <td>${escapeHtml(step.description || "-")}</td>
+
+                    <td>${actions}</td>
+                </tr>
+            `;
+
+    }).join("");
+  }
+
+  function openCreateModal() {
+
+    if (!isDraft()) {
+      alert("只有草稿版本才能新增工序");
+      return;
+    }
+
+    document.getElementById("modalTitle").textContent = "新增工序";
+
+    document.getElementById("stepId").value = "";
+    document.getElementById("stepCode").value = "";
+    document.getElementById("stepName").value = "";
+    document.getElementById("sequenceNo").value =
+            steps.length + 1;
+    document.getElementById("standardDurationMinutes").value = "";
+    document.getElementById("requiredEquipmentType").value = "";
+    document.getElementById("isQualityCheckpoint").value = "0";
+    document.getElementById("description").value = "";
+
+    document.getElementById("modalMask").style.display = "flex";
+  }
+
+  function editStep(id) {
+
+    if (!isDraft()) {
+      alert("当前版本不能修改工序");
+      return;
+    }
+
+    const step = steps.find(item => item.id === id);
+
+    if (!step) return;
+
+    document.getElementById("modalTitle").textContent = "编辑工序";
+
+    document.getElementById("stepId").value = step.id;
+    document.getElementById("stepCode").value = step.stepCode;
+    document.getElementById("stepName").value = step.stepName;
+    document.getElementById("sequenceNo").value = step.sequenceNo;
+
+    document.getElementById("standardDurationMinutes").value =
+            step.standardDurationMinutes ?? "";
+
+    document.getElementById("requiredEquipmentType").value =
+            step.requiredEquipmentType || "";
+
+    document.getElementById("isQualityCheckpoint").value =
+            String(step.isQualityCheckpoint);
+
+    document.getElementById("description").value =
+            step.description || "";
+
+    document.getElementById("modalMask").style.display = "flex";
+  }
+
+  function closeModal() {
+    document.getElementById("modalMask").style.display = "none";
+  }
+
+  async function saveStep() {
+
+    if (!isDraft()) {
+      alert("只有草稿版本才能修改工序");
+      return;
+    }
+
+    const id = document.getElementById("stepId").value;
+
+    const durationValue =
+            document.getElementById("standardDurationMinutes").value;
+
+    const data = {
+      stepCode: document.getElementById("stepCode").value.trim(),
+      stepName: document.getElementById("stepName").value.trim(),
+      sequenceNo: Number(
+              document.getElementById("sequenceNo").value
+      ),
+      standardDurationMinutes:
+              durationValue === "" ? null : Number(durationValue),
+      requiredEquipmentType:
+              document.getElementById("requiredEquipmentType").value.trim(),
+      isQualityCheckpoint: Number(
+              document.getElementById("isQualityCheckpoint").value
+      ),
+      description:
+              document.getElementById("description").value.trim()
+    };
+
+    if (!data.stepCode || !data.stepName) {
+      alert("请填写工序编号和工序名称");
+      return;
+    }
+
+    if (!Number.isInteger(data.sequenceNo) || data.sequenceNo <= 0) {
+      alert("工序顺序必须是大于0的整数");
+      return;
+    }
+
+    if (data.standardDurationMinutes !== null &&
+            (!Number.isInteger(data.standardDurationMinutes) ||
+                    data.standardDurationMinutes <= 0)) {
+      alert("标准工时必须是大于0的整数");
+      return;
+    }
+
+    const url = id
+            ? `/api/process-steps/${id}`
+            : `/api/process-route-versions/${versionId}/steps`;
+
+    const method = id ? "PUT" : "POST";
+
+    try {
+
+      await request(url, {
+        method,
+        body: JSON.stringify(data)
+      });
+
+      alert(id ? "工序修改成功" : "工序新增成功");
+
+      closeModal();
+      await loadData();
+
+    } catch (error) {
+      alert(error.message);
+    }
+  }
+
+  async function deleteStep(id) {
+
+    if (!isDraft()) {
+      alert("只有草稿版本才能删除工序");
+      return;
+    }
+
+    if (!confirm("确定删除这道工序吗？")) {
+      return;
+    }
+
+    try {
+
+      await request(`/api/process-steps/${id}`, {
+        method: "DELETE"
+      });
+
+      alert("工序删除成功");
+
+      await loadData();
+
+    } catch (error) {
+      alert(error.message);
+    }
+  }
+
+  function goBack() {
+
+    window.location.href =
+            `/process-route-versions.html?routeId=${version.routeId}`;
+  }
+
+  loadData();
+
+</script>
+
+</body>
+</html>

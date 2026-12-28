@@ -1,0 +1,1184 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>运营总览 - ChipFlow</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      background: #f3f6fb;
+      color: #1e293b;
+    }
+
+    .layout {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    /* 左侧导航 */
+    .sidebar {
+      width: 240px;
+      min-width: 240px;
+      height: 100vh;
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 16px;
+      background: #17243b;
+      overflow-y: auto;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 32px;
+      color: #fff;
+      font-size: 21px;
+      font-weight: 700;
+    }
+
+    .logo-icon {
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9px;
+      background: #3b82f6;
+      color: #fff;
+    }
+
+    .menu-title {
+      display: block;
+      width: 100%;
+      margin: 20px 0 10px;
+      padding-left: 12px;
+      font-size: 12px;
+      color: #8291aa;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      min-height: 44px;
+      flex-shrink: 0;
+      padding: 0 12px;
+      margin-bottom: 6px;
+      text-decoration: none;
+      color: #c2ccdc;
+      font-size: 14px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .menu-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      min-width: 24px;
+      margin-right: 10px;
+      color: #9eacc2;
+    }
+
+    .menu-item:hover {
+      background: #263a59;
+      color: #fff;
+    }
+
+    .menu-item.active {
+      background: #2f5fa8;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .menu-item.active .menu-icon {
+      color: #fff;
+    }
+
+    /* 右侧主体 */
+    .main {
+      flex: 1;
+      min-width: 0;
+      margin-left: 240px;
+      background: #f5f7fb;
+    }
+
+    .topbar {
+      height: 70px;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 35px;
+      border-bottom: 1px solid #e8edf4;
+    }
+
+    .topbar-title {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #64748b;
+      font-size: 13px;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: #e8f1ff;
+      color: #2563eb;
+      font-weight: 600;
+    }
+
+    .content {
+      padding: 30px 35px;
+    }
+
+    .welcome {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 26px;
+    }
+
+    .welcome h2 {
+      font-size: 23px;
+      margin-bottom: 8px;
+    }
+
+    .welcome p {
+      color: #8491a5;
+      font-size: 13px;
+    }
+
+    .refresh-btn {
+      border: 1px solid #dbe4f0;
+      background: #fff;
+      color: #334155;
+      padding: 9px 16px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .refresh-btn:hover {
+      border-color: #3b82f6;
+      color: #2563eb;
+    }
+
+    /* 指标卡片 */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: #fff;
+      border: 1px solid #e9eef5;
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: 0 2px 8px rgba(30, 50, 80, 0.025);
+    }
+
+    .stat-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .stat-name {
+      color: #718096;
+      font-size: 13px;
+    }
+
+    .stat-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .blue { background: #e8f1ff; color: #3678e5; }
+    .purple { background: #f0ebff; color: #8061db; }
+    .green { background: #e5f8ef; color: #21a36b; }
+    .orange { background: #fff2e3; color: #ed963b; }
+
+    .stat-value {
+      font-size: 30px;
+      font-weight: 700;
+      color: #17243b;
+    }
+
+    .stat-desc {
+      margin-top: 8px;
+      color: #9aa6b7;
+      font-size: 12px;
+    }
+
+    /* 通用面板 */
+    .panel {
+      background: #fff;
+      border: 1px solid #e9eef5;
+      border-radius: 12px;
+      padding: 22px;
+      margin-bottom: 22px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+
+    .panel-title {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .panel-link {
+      color: #3979e5;
+      font-size: 13px;
+      text-decoration: none;
+    }
+
+    /* 状态统计 */
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .status-card {
+      padding: 18px;
+      background: #f8faff;
+      border-radius: 9px;
+      border: 1px solid #edf1f7;
+    }
+
+    .status-label {
+      color: #8491a5;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    .status-value {
+      font-size: 25px;
+      font-weight: 700;
+    }
+
+    .status-blue { color: #3979e5; }
+    .status-green { color: #20a36a; }
+    .status-orange { color: #e99a3d; }
+    .status-red { color: #e36b6b; }
+
+    /* 表格 */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      white-space: nowrap;
+    }
+
+    th {
+      background: #f8faff;
+      color: #8491a5;
+      font-weight: 500;
+      font-size: 12px;
+      text-align: left;
+      padding: 13px 15px;
+    }
+
+    td {
+      padding: 15px;
+      border-bottom: 1px solid #eef1f6;
+      font-size: 13px;
+      color: #475569;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .status-tag {
+      display: inline-block;
+      padding: 4px 9px;
+      border-radius: 5px;
+      font-size: 12px;
+    }
+
+    .tag-created {
+      color: #3979e5;
+      background: #eaf2ff;
+    }
+
+    .tag-progress {
+      color: #d58a27;
+      background: #fff4e3;
+    }
+
+    .tag-completed {
+      color: #15945e;
+      background: #e5f8ef;
+    }
+
+    .tag-cancelled {
+      color: #8994a5;
+      background: #eef0f3;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 35px;
+      color: #9aa6b7;
+    }
+
+    .error-tip {
+      display: none;
+      padding: 12px 15px;
+      margin-bottom: 18px;
+      color: #b45309;
+      background: #fff7e8;
+      border: 1px solid #f7dfb4;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    @media (max-width: 1100px) {
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .sidebar {
+        display: none;
+      }
+
+      .main {
+        margin-left: 0;
+        width: 100%;
+      }
+
+      .content {
+        padding: 20px 14px;
+      }
+
+      .topbar {
+        padding: 0 16px;
+      }
+
+      .status-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      .welcome {
+        align-items: flex-start;
+        gap: 15px;
+        flex-direction: column;
+      }
+    }
+
+    /* 图表布局 */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .chart-panel {
+      margin-bottom: 0;
+      min-width: 0;
+    }
+
+    .chart {
+      width: 100%;
+      height: 300px;
+    }
+
+    .chart-subtitle {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    @media (max-width: 1000px) {
+      .chart-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .chart {
+        height: 260px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+<div class="layout">
+
+  <!-- 左侧导航 -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">C</div>
+      <span>ChipFlow</span>
+    </div>
+
+    <div class="menu-title">运营管理</div>
+    <a href="/dashboard.html" class="menu-item">
+      <span class="menu-icon">▦</span>运营总览
+    </a>
+    <a href="/products.html" class="menu-item">
+      <span class="menu-icon">▣</span>产品管理
+    </a>
+    <a href="/process-routes.html" class="menu-item">
+      <span class="menu-icon">⌘</span>工艺路线
+    </a>
+    <a href="/work-orders.html" class="menu-item">
+      <span class="menu-icon">▤</span>生产工单
+    </a>
+
+    <div class="menu-title">生产执行</div>
+    <a href="/production-lots.html" class="menu-item">
+      <span class="menu-icon">▧</span>生产批次
+    </a>
+    <a href="/operation-tasks.html" class="menu-item">
+      <span class="menu-icon">☷</span>工序任务
+    </a>
+    <a href="/production-reports.html" class="menu-item">
+      <span class="menu-icon">▤</span>生产报工
+    </a>
+
+    <div class="menu-title">质量与追溯</div>
+    <a href="/chips.html" class="menu-item">
+      <span class="menu-icon">◇</span>芯片追溯
+    </a>
+
+    <div class="menu-title">系统管理</div>
+    <a href="/users.html" class="menu-item">
+      <span class="menu-icon">♙</span>用户管理
+    </a>
+  </aside>
+
+  <!-- 右侧主体 -->
+  <main class="main">
+
+    <header class="topbar">
+      <div class="topbar-title">运营总览</div>
+      <div class="topbar-right">
+        <span id="currentTime"></span>
+        <div class="avatar">C</div>
+        <span>管理员</span>
+      </div>
+    </header>
+
+    <section class="content">
+
+      <div class="welcome">
+        <div>
+          <h2>运营总览</h2>
+          <p>欢迎使用 ChipFlow 芯片制造企业智能运营管理平台</p>
+        </div>
+        <button class="refresh-btn" onclick="loadDashboard()">
+          ↻ 刷新数据
+        </button>
+      </div>
+
+      <div class="error-tip" id="errorTip"></div>
+
+      <!-- 核心指标 -->
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-name">产品总数</span>
+            <div class="stat-icon blue">▣</div>
+          </div>
+          <div class="stat-value" id="productCount">--</div>
+          <div class="stat-desc">平台已登记产品</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-name">生产工单</span>
+            <div class="stat-icon purple">▤</div>
+          </div>
+          <div class="stat-value" id="workOrderCount">--</div>
+          <div class="stat-desc">累计创建工单</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-name">生产批次</span>
+            <div class="stat-icon green">▧</div>
+          </div>
+          <div class="stat-value" id="lotCount">--</div>
+          <div class="stat-desc">累计创建批次</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-name">生产中批次</span>
+            <div class="stat-icon orange">⚙</div>
+          </div>
+          <div class="stat-value" id="activeLotCount">--</div>
+          <div class="stat-desc">当前正在执行的批次</div>
+        </div>
+      </div>
+
+      <!-- 工单状态 -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">生产工单状态</div>
+          <a href="/work-orders.html" class="panel-link">查看全部 →</a>
+        </div>
+
+        <div class="status-grid">
+          <div class="status-card">
+            <div class="status-label">待生产</div>
+            <div class="status-value status-blue" id="orderCreated">--</div>
+          </div>
+          <div class="status-card">
+            <div class="status-label">生产中</div>
+            <div class="status-value status-orange" id="orderProgress">--</div>
+          </div>
+          <div class="status-card">
+            <div class="status-label">已完成</div>
+            <div class="status-value status-green" id="orderCompleted">--</div>
+          </div>
+          <div class="status-card">
+            <div class="status-label">已取消</div>
+            <div class="status-value status-red" id="orderCancelled">--</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 批次状态 -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">生产批次状态</div>
+          <a href="/production-lots.html" class="panel-link">查看全部 →</a>
+        </div>
+
+        <div class="status-grid">
+          <div class="status-card">
+            <div class="status-label">待启动</div>
+            <div class="status-value status-blue" id="lotCreated">--</div>
+          </div>
+          <div class="status-card">
+            <div class="status-label">生产中</div>
+            <div class="status-value status-orange" id="lotProgress">--</div>
+          </div>
+          <div class="status-card">
+            <div class="status-label">已完成</div>
+            <div class="status-value status-green" id="lotCompleted">--</div>
+          </div>
+          <div class="status-card">
+            <div class="status-label">暂停</div>
+            <div class="status-value status-red" id="lotHold">--</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 图表区域 -->
+      <div class="chart-grid">
+
+        <!-- 工单创建趋势 -->
+        <div class="panel chart-panel">
+          <div class="panel-header">
+            <div class="panel-title">工单创建趋势</div>
+            <span class="chart-subtitle">最近 7 天</span>
+          </div>
+          <div id="orderTrendChart" class="chart"></div>
+        </div>
+
+        <!-- 工单状态分布 -->
+        <div class="panel chart-panel">
+          <div class="panel-header">
+            <div class="panel-title">工单状态分布</div>
+            <span class="chart-subtitle">当前状态</span>
+          </div>
+          <div id="orderStatusChart" class="chart"></div>
+        </div>
+
+        <!-- 批次状态分布 -->
+        <div class="panel chart-panel">
+          <div class="panel-header">
+            <div class="panel-title">生产批次状态</div>
+            <span class="chart-subtitle">当前状态</span>
+          </div>
+          <div id="lotStatusChart" class="chart"></div>
+        </div>
+
+        <!-- 产品计划与完成数量 -->
+        <div class="panel chart-panel">
+          <div class="panel-header">
+            <div class="panel-title">产品工单数量分析</div>
+            <span class="chart-subtitle">计划数量 / 完成数量</span>
+          </div>
+          <div id="productQuantityChart" class="chart"></div>
+        </div>
+
+      </div>
+      <!-- 最近工单 -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">最近生产工单</div>
+          <a href="/work-orders.html" class="panel-link">工单管理 →</a>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+            <tr>
+              <th>工单编号</th>
+              <th>产品名称</th>
+              <th>计划数量</th>
+              <th>完成数量</th>
+              <th>工单状态</th>
+            </tr>
+            </thead>
+            <tbody id="recentOrders">
+            <tr><td colspan="5" class="empty">正在加载数据...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 最近批次 -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">最近生产批次</div>
+          <a href="/production-lots.html" class="panel-link">批次管理 →</a>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+            <tr>
+              <th>批次编号</th>
+              <th>关联工单</th>
+              <th>计划数量</th>
+              <th>完成数量</th>
+              <th>批次状态</th>
+            </tr>
+            </thead>
+            <tbody id="recentLots">
+            <tr><td colspan="5" class="empty">正在加载数据...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script>
+  // 统一处理后端返回数据
+  async function requestList(url) {
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error("接口请求失败：" + url + "，HTTP " + response.status);
+    }
+
+    const result = await response.json();
+
+    if (result.code !== 200) {
+      throw new Error(result.message || "接口返回异常：" + url);
+    }
+
+    return Array.isArray(result.data) ? result.data : [];
+  }
+
+  // 状态名称
+  function getOrderStatus(status) {
+    const map = {
+      CREATED: ["待生产", "tag-created"],
+      IN_PROGRESS: ["生产中", "tag-progress"],
+      COMPLETED: ["已完成", "tag-completed"],
+      CANCELLED: ["已取消", "tag-cancelled"]
+    };
+    return map[status] || [status || "未知", "tag-cancelled"];
+  }
+
+  function getLotStatus(status) {
+    const map = {
+      CREATED: ["待启动", "tag-created"],
+      IN_PROGRESS: ["生产中", "tag-progress"],
+      COMPLETED: ["已完成", "tag-completed"],
+      HOLD: ["暂停", "tag-cancelled"]
+    };
+    return map[status] || [status || "未知", "tag-cancelled"];
+  }
+
+  function renderStatus(status, type) {
+    const info = type === "order"
+            ? getOrderStatus(status)
+            : getLotStatus(status);
+
+    return `<span class="status-tag ${info[1]}">${info[0]}</span>`;
+  }
+
+  function setText(id, value) {
+    document.getElementById(id).textContent = value;
+  }
+
+  // 渲染最近工单
+  function renderRecentOrders(orders) {
+    const tbody = document.getElementById("recentOrders");
+
+    if (!orders.length) {
+      tbody.innerHTML =
+              '<tr><td colspan="5" class="empty">暂无生产工单</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = orders.slice(0, 5).map(order => `
+            <tr>
+                <td>${escapeHtml(order.orderCode)}</td>
+                <td>${escapeHtml(order.productName || "-")}</td>
+                <td>${Number(order.plannedQty || 0).toLocaleString()}</td>
+                <td>${Number(order.completedQty || 0).toLocaleString()}</td>
+                <td>${renderStatus(order.status, "order")}</td>
+            </tr>
+        `).join("");
+  }
+
+  // 渲染最近批次
+  function renderRecentLots(lots) {
+    const tbody = document.getElementById("recentLots");
+
+    if (!lots.length) {
+      tbody.innerHTML =
+              '<tr><td colspan="5" class="empty">暂无生产批次</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = lots.slice(0, 5).map(lot => `
+            <tr>
+                <td>${escapeHtml(lot.lotCode)}</td>
+                <td>${escapeHtml(lot.workOrderCode || "-")}</td>
+                <td>${Number(lot.plannedQty || 0).toLocaleString()}</td>
+                <td>${Number(lot.completedQty || 0).toLocaleString()}</td>
+                <td>${renderStatus(lot.status, "lot")}</td>
+            </tr>
+        `).join("");
+  }
+
+  // 避免接口数据直接插入 HTML
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]);
+  }
+  // 保存图表实例
+  let orderTrendChart = null;
+  let orderStatusChart = null;
+  let lotStatusChart = null;
+  let productQuantityChart = null;
+
+  // 初始化所有图表
+  function initCharts() {
+    if (typeof echarts === "undefined") {
+      throw new Error("ECharts 加载失败，请检查网络连接");
+    }
+
+    orderTrendChart = echarts.init(
+            document.getElementById("orderTrendChart")
+    );
+
+    orderStatusChart = echarts.init(
+            document.getElementById("orderStatusChart")
+    );
+
+    lotStatusChart = echarts.init(
+            document.getElementById("lotStatusChart")
+    );
+
+    productQuantityChart = echarts.init(
+            document.getElementById("productQuantityChart")
+    );
+  }
+
+  // 工单创建趋势
+  function renderOrderTrend(orders) {
+    const dateMap = {};
+    const today = new Date();
+
+    // 初始化最近7天
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date(today);
+      date.setDate(today.getDate() - i);
+
+      const key = [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0")
+      ].join("-");
+
+      dateMap[key] = 0;
+    }
+
+    // 按工单创建日期统计
+    orders.forEach(order => {
+      if (!order.createdAt) return;
+
+      const key = String(order.createdAt).substring(0, 10);
+
+      if (Object.prototype.hasOwnProperty.call(dateMap, key)) {
+        dateMap[key]++;
+      }
+    });
+
+    const dates = Object.keys(dateMap);
+
+    orderTrendChart.setOption({
+      tooltip: {
+        trigger: "axis"
+      },
+      grid: {
+        left: 45,
+        right: 20,
+        top: 25,
+        bottom: 35
+      },
+      xAxis: {
+        type: "category",
+        boundaryGap: false,
+        data: dates.map(date => date.substring(5))
+      },
+      yAxis: {
+        type: "value",
+        minInterval: 1
+      },
+      series: [{
+        name: "新增工单",
+        type: "line",
+        smooth: true,
+        data: dates.map(date => dateMap[date]),
+        symbolSize: 8,
+        areaStyle: {
+          opacity: 0.12
+        }
+      }]
+    });
+  }
+
+  // 通用环形图
+  function renderStatusChart(chart, data) {
+    chart.setOption({
+      tooltip: {
+        trigger: "item",
+        formatter: "{b}: {c} 个 ({d}%)"
+      },
+      legend: {
+        bottom: 5,
+        left: "center"
+      },
+      series: [{
+        type: "pie",
+        radius: ["42%", "68%"],
+        center: ["50%", "43%"],
+        avoidLabelOverlap: true,
+        itemStyle: {
+          borderRadius: 6,
+          borderColor: "#fff",
+          borderWidth: 3
+        },
+        label: {
+          show: true,
+          formatter: "{b}\n{c}个"
+        },
+        data: data
+      }]
+    });
+  }
+
+  // 工单状态图
+  function renderOrderStatus(orders) {
+    const statusMap = {
+      CREATED: "待生产",
+      IN_PROGRESS: "生产中",
+      COMPLETED: "已完成",
+      CANCELLED: "已取消"
+    };
+
+    const counts = {};
+
+    Object.values(statusMap).forEach(name => {
+      counts[name] = 0;
+    });
+
+    orders.forEach(order => {
+      const name = statusMap[order.status];
+
+      if (name) {
+        counts[name]++;
+      }
+    });
+
+    const data = Object.entries(counts).map(([name, value]) => ({
+      name,
+      value
+    }));
+
+    renderStatusChart(orderStatusChart, data);
+  }
+
+  // 批次状态图
+  function renderLotStatus(lots) {
+    const statusMap = {
+      CREATED: "待启动",
+      IN_PROGRESS: "生产中",
+      COMPLETED: "已完成",
+      HOLD: "暂停"
+    };
+
+    const counts = {};
+
+    Object.values(statusMap).forEach(name => {
+      counts[name] = 0;
+    });
+
+    lots.forEach(lot => {
+      const name = statusMap[lot.status];
+
+      if (name) {
+        counts[name]++;
+      }
+    });
+
+    const data = Object.entries(counts).map(([name, value]) => ({
+      name,
+      value
+    }));
+
+    renderStatusChart(lotStatusChart, data);
+  }
+
+  // 产品工单数量分析
+  function renderProductQuantity(orders) {
+    const productMap = {};
+
+    orders.forEach(order => {
+      const name = order.productName || "未命名产品";
+
+      if (!productMap[name]) {
+        productMap[name] = {
+          planned: 0,
+          completed: 0
+        };
+      }
+
+      productMap[name].planned += Number(order.plannedQty || 0);
+      productMap[name].completed += Number(order.completedQty || 0);
+    });
+
+    const products = Object.entries(productMap)
+            .map(([name, value]) => ({
+              name,
+              ...value
+            }))
+            .sort((a, b) => b.planned - a.planned)
+            .slice(0, 8);
+
+    productQuantityChart.setOption({
+      tooltip: {
+        trigger: "axis",
+        axisPointer: {
+          type: "shadow"
+        }
+      },
+      legend: {
+        top: 0
+      },
+      grid: {
+        left: 55,
+        right: 20,
+        top: 40,
+        bottom: 45
+      },
+      xAxis: {
+        type: "category",
+        data: products.map(item => item.name),
+        axisLabel: {
+          interval: 0,
+          rotate: 20
+        }
+      },
+      yAxis: {
+        type: "value"
+      },
+      series: [
+        {
+          name: "计划数量",
+          type: "bar",
+          data: products.map(item => item.planned),
+          barMaxWidth: 25
+        },
+        {
+          name: "完成数量",
+          type: "bar",
+          data: products.map(item => item.completed),
+          barMaxWidth: 25
+        }
+      ]
+    });
+  }
+
+  // 窗口尺寸变化时重新调整图表
+  window.addEventListener("resize", () => {
+    orderTrendChart?.resize();
+    orderStatusChart?.resize();
+    lotStatusChart?.resize();
+    productQuantityChart?.resize();
+  });
+
+
+
+  // 加载运营总览
+  async function loadDashboard() {
+    const errorTip = document.getElementById("errorTip");
+    errorTip.style.display = "none";
+
+    try {
+      const [products, orders, lots] = await Promise.all([
+        requestList("/api/products"),
+        requestList("/api/work-orders"),
+        requestList("/api/production-lots")
+      ]);
+
+      // 核心指标
+      setText("productCount", products.length);
+      setText("workOrderCount", orders.length);
+      setText("lotCount", lots.length);
+      setText(
+              "activeLotCount",
+              lots.filter(item => item.status === "IN_PROGRESS").length
+      );
+
+      // 工单状态统计
+      setText("orderCreated",
+              orders.filter(item => item.status === "CREATED").length);
+      setText("orderProgress",
+              orders.filter(item => item.status === "IN_PROGRESS").length);
+      setText("orderCompleted",
+              orders.filter(item => item.status === "COMPLETED").length);
+      setText("orderCancelled",
+              orders.filter(item => item.status === "CANCELLED").length);
+
+      // 批次状态统计
+      setText("lotCreated",
+              lots.filter(item => item.status === "CREATED").length);
+      setText("lotProgress",
+              lots.filter(item => item.status === "IN_PROGRESS").length);
+      setText("lotCompleted",
+              lots.filter(item => item.status === "COMPLETED").length);
+      setText("lotHold",
+              lots.filter(item => item.status === "HOLD").length);
+
+      // 最近记录
+      const sortedOrders = [...orders].sort((a, b) =>
+              new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+      );
+
+      const sortedLots = [...lots].sort((a, b) =>
+              new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+      );
+
+// 更新图表
+      renderOrderTrend(orders);
+      renderOrderStatus(orders);
+      renderLotStatus(lots);
+      renderProductQuantity(orders);
+
+    } catch (error) {
+      console.error("运营总览加载失败：", error);
+      errorTip.textContent =
+              "部分数据加载失败：" + error.message +
+              "。请检查后端服务和接口返回格式。";
+      errorTip.style.display = "block";
+    }
+  }
+
+  // 顶部时间
+  function updateCurrentTime() {
+    document.getElementById("currentTime").textContent =
+            new Date().toLocaleString("zh-CN", {
+              year: "numeric",
+              month: "2-digit",
+              day: "2-digit",
+              hour: "2-digit",
+              minute: "2-digit"
+            });
+  }
+
+  // 页面初始化
+  document.addEventListener("DOMContentLoaded", () => {
+    // 更新时间
+    updateCurrentTime();
+    setInterval(updateCurrentTime, 60000);
+
+    // 初始化 ECharts 图表
+    initCharts();
+
+    // 加载后端数据
+    loadDashboard();
+
+    // 自动高亮当前导航菜单
+    const currentPath = window.location.pathname;
+
+    document.querySelectorAll(".menu-item").forEach(item => {
+      const linkPath = new URL(item.href).pathname;
+      item.classList.toggle("active", linkPath === currentPath);
+    });
+  });
+</script>
+</body>
+</html>
