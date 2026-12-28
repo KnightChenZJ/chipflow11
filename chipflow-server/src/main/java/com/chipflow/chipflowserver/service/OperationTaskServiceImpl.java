@@ -3,6 +3,7 @@ package com.chipflow.chipflowserver.service;
 
 import com.chipflow.chipflowserver.entity.Equipment;
 import com.chipflow.chipflowserver.entity.OperationTask;
+import com.chipflow.chipflowserver.entity.ProcessStep;
 import com.chipflow.chipflowserver.entity.ProductionLot;
 import com.chipflow.chipflowserver.entity.ProductionRound;
 import com.chipflow.chipflowserver.entity.WorkOrder;
@@ -22,6 +23,7 @@ public class OperationTaskServiceImpl implements OperationTaskService {
     private final ProductionRoundMapper productionRoundMapper;
     private final WorkOrderMapper workOrderMapper;
     private final EquipmentMapper equipmentMapper;
+    private final ProcessStepMapper processStepMapper;
 
     /**
      * 根据生产批次查询工序任务
@@ -183,6 +185,23 @@ public class OperationTaskServiceImpl implements OperationTaskService {
             throw new IllegalArgumentException(
                     "设备所属生产线与工单生产线不一致，无法分配"
             );
+        }
+
+        // 10.5 校验设备类型是否匹配工序要求（若工序指定了设备类型）
+        ProcessStep step = processStepMapper.findById(task.getProcessStepId());
+        if (step != null
+                && step.getRequiredEquipmentType() != null
+                && !step.getRequiredEquipmentType().isBlank()) {
+            String requiredType = step.getRequiredEquipmentType().trim();
+            String actualType = equipment.getEquipmentType() == null
+                    ? ""
+                    : equipment.getEquipmentType().trim();
+            if (!requiredType.equalsIgnoreCase(actualType)) {
+                throw new IllegalArgumentException(
+                        "设备类型不匹配，当前工序要求：" + requiredType
+                                + "，所选设备类型：" + (actualType.isEmpty() ? "未设置" : actualType)
+                );
+            }
         }
 
         // 11. 更新工序任务关联设备

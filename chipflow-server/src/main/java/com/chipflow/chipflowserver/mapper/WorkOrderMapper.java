@@ -153,4 +153,37 @@ public interface WorkOrderMapper {
     FOR UPDATE
     """)
     WorkOrder findByIdForUpdate(@Param("id") Long id);
+
+    /**
+     * 根据下属生产批次汇总同步工单数量
+     */
+    @Update("""
+        UPDATE work_order w
+        SET
+            input_qty = COALESCE((SELECT SUM(pl.input_qty) FROM production_lot pl WHERE pl.work_order_id = w.id), 0),
+            completed_qty = COALESCE((SELECT SUM(pl.completed_qty) FROM production_lot pl WHERE pl.work_order_id = w.id), 0),
+            good_qty = COALESCE((SELECT SUM(pl.good_qty) FROM production_lot pl WHERE pl.work_order_id = w.id), 0),
+            defect_qty = COALESCE((SELECT SUM(pl.defect_qty) FROM production_lot pl WHERE pl.work_order_id = w.id), 0)
+        WHERE w.id = #{workOrderId}
+        """)
+    int syncQuantitiesByWorkOrderId(@Param("workOrderId") Long workOrderId);
+
+    /**
+     * 当工单累计合格数量达到计划数量且下属批次全部完工时，自动将工单置为 COMPLETED
+     */
+    @Update("""
+        UPDATE work_order w
+        SET
+            status = 'COMPLETED',
+            actual_end_at = NOW()
+        WHERE w.id = #{workOrderId}
+          AND w.status IN ('CREATED', 'IN_PROGRESS')
+          AND w.good_qty >= w.planned_qty
+          AND NOT EXISTS (
+              SELECT 1 FROM production_lot pl
+              WHERE pl.work_order_id = w.id
+                AND pl.status <> 'COMPLETED'
+          )
+        """)
+    int completeIfAllLotsDone(@Param("workOrderId") Long workOrderId);
 }

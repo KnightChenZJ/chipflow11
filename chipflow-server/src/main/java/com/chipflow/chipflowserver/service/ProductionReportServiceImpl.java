@@ -472,6 +472,9 @@ public class ProductionReportServiceImpl
             throw new IllegalStateException("生产批次数量汇总失败");
         }
 
+        // 同步汇总到所属工单数量
+        workOrderMapper.syncQuantitiesByWorkOrderId(lot.getWorkOrderId());
+
         int plannedQty = safe(lot.getPlannedQty());
         int accumulatedGoodQty = safe(lot.getGoodQty());
 
@@ -481,6 +484,9 @@ public class ProductionReportServiceImpl
             if (productionLotMapper.completeProduction(lotId) != 1) {
                 throw new IllegalStateException("生产批次完工失败");
             }
+
+            // 批次完工后检查所属工单是否全部达标并自动完工
+            workOrderMapper.completeIfAllLotsDone(lot.getWorkOrderId());
 
             return;
         }
