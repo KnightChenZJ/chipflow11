@@ -35,6 +35,11 @@
       生产批次
     </router-link>
 
+    <router-link to="/equipments" class="menu-item">
+      <span class="menu-icon">⚙</span>
+      设备管理
+    </router-link>
+
     <router-link to="/operation-tasks" class="menu-item">
       <span class="menu-icon">☷</span>
       工序任务

@@ -34,6 +34,11 @@ const routes = [
                 component: () => import('../views/production-lots/ProductionLots.vue')
             },
             {
+                path: 'equipments',
+                component: () => import('../views/equipments/Equipments.vue')
+            },
+
+            {
                 path: 'operation-tasks',
                 component: () => import('../views/operation-tasks/OperationTasks.vue')
             },

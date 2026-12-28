@@ -8,7 +8,9 @@ public class OperationTask {
     private Long id;
     private String taskCode;
     private Long lotId;
+    private Long roundId;
     private Long processStepId;
+    private String stepName;
     private Integer sequenceNo;
     private Long equipmentId;
 

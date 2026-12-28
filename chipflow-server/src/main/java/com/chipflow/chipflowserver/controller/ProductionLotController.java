@@ -69,6 +69,21 @@ public class ProductionLotController {
     }
 
     /**
+     * 为没有工序任务的生产中批次补生成任务
+     */
+    @PostMapping("/{id}/operation-tasks/generate")
+    public ApiResponse<Void> generateMissingTasks(
+            @PathVariable Long id
+    ) {
+        operationTaskService.generateMissingTasks(id);
+
+        return ApiResponse.success(
+                "工序任务补生成成功",
+                null
+        );
+    }
+
+    /**
      * 创建生产批次
      */
     @PostMapping

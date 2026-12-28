@@ -9,12 +9,14 @@ import java.util.List;
 @Mapper
 public interface ProductionLotMapper {
 
-
+    /**
+     * 统计工单下的生产批次数量
+     */
     @Select("""
-    SELECT COUNT(*)
-    FROM production_lot
-    WHERE work_order_id = #{workOrderId}
-    """)
+        SELECT COUNT(*)
+        FROM production_lot
+        WHERE work_order_id = #{workOrderId}
+        """)
     int countByWorkOrderId(@Param("workOrderId") Long workOrderId);
 
     /**
@@ -58,6 +60,17 @@ public interface ProductionLotMapper {
         WHERE pl.id = #{id}
         """)
     ProductionLot findById(@Param("id") Long id);
+
+    /**
+     * 根据批次ID查询并锁定批次记录
+     */
+    @Select("""
+        SELECT *
+        FROM production_lot
+        WHERE id = #{id}
+        FOR UPDATE
+        """)
+    ProductionLot findByIdForUpdate(@Param("id") Long id);
 
     /**
      * 根据批次编号查询
@@ -155,6 +168,31 @@ public interface ProductionLotMapper {
         """)
     int resume(@Param("id") Long id);
 
+    /**
+     * 更新批次累计生产数量
+     */
+    @Update("""
+        UPDATE production_lot
+        SET input_qty = #{inputQty},
+            completed_qty = #{completedQty},
+            good_qty = #{goodQty},
+            defect_qty = #{defectQty}
+        WHERE id = #{id}
+          AND status = 'IN_PROGRESS'
+        """)
+    int updateProductionQuantities(ProductionLot lot);
+
+    /**
+     * 将生产批次更新为已完成
+     */
+    @Update("""
+        UPDATE production_lot
+        SET status = 'COMPLETED',
+            completed_at = NOW()
+        WHERE id = #{id}
+          AND status = 'IN_PROGRESS'
+        """)
+    int completeProduction(@Param("id") Long id);
 
     /**
      * 删除待生产批次

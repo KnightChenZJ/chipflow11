@@ -75,11 +75,21 @@ export function deleteProductionLotApi(id) {
     })
 }
 
+
 // 根据生产批次 ID 查询全部工序任务
 export function getOperationTasksByLotIdApi(lotId) {
     return request({
         url: `/production-lots/${lotId}/operation-tasks`,
         method: 'get'
     })
-
 }
+
+// 为没有工序任务的生产中批次补生成任务
+export function generateMissingOperationTasksApi(lotId) {
+    return request({
+        url: `/production-lots/${lotId}/operation-tasks/generate`,
+        method: 'post'
+    })
+}
+
+

@@ -1,22 +1,16 @@
+
 package com.chipflow.chipflowserver.service;
 
 import com.chipflow.chipflowserver.dto.ProductionLotCreateDTO;
 import com.chipflow.chipflowserver.dto.ProductionLotUpdateDTO;
-import com.chipflow.chipflowserver.entity.OperationTask;
-import com.chipflow.chipflowserver.entity.ProcessStep;
-import com.chipflow.chipflowserver.entity.ProductionLot;
-import com.chipflow.chipflowserver.entity.WorkOrder;
-import com.chipflow.chipflowserver.mapper.OperationTaskMapper;
-import com.chipflow.chipflowserver.mapper.ProcessStepMapper;
-import com.chipflow.chipflowserver.mapper.ProductionLotMapper;
-import com.chipflow.chipflowserver.mapper.WorkOrderMapper;
+import com.chipflow.chipflowserver.entity.*;
+import com.chipflow.chipflowserver.mapper.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
-
 
 @Service
 @RequiredArgsConstructor
@@ -26,6 +20,7 @@ public class ProductionLotServiceImpl implements ProductionLotService {
     private final WorkOrderMapper workOrderMapper;
     private final OperationTaskMapper operationTaskMapper;
     private final ProcessStepMapper processStepMapper;
+    private final ProductionRoundTaskService productionRoundTaskService;
 
     @Override
     public List<ProductionLot> findAll() {
@@ -179,22 +174,33 @@ public class ProductionLotServiceImpl implements ProductionLotService {
     }
 
     /**
-     * 启动生产并自动生成工序任务
+     * 启动生产并自动创建第一轮完整工序任务
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void startProduction(Long id) {
 
-        // 1. 查询生产批次
-        ProductionLot lot = findById(id);
+        // 1. 锁定生产批次，防止并发重复启动
+        ProductionLot lot = productionLotMapper.findByIdForUpdate(id);
+
+        if (lot == null) {
+            throw new IllegalArgumentException("生产批次不存在");
+        }
 
         if (!"CREATED".equals(lot.getStatus())) {
+            throw new IllegalArgumentException("只有待生产批次可以启动");
+        }
+
+        // 2. 防止重复生成工序任务
+        int taskCount = operationTaskMapper.countByLotId(id);
+
+        if (taskCount > 0) {
             throw new IllegalArgumentException(
-                    "只有待生产批次可以启动"
+                    "该生产批次已经生成工序任务，不能重复生成"
             );
         }
 
-        // 2. 查询所属生产工单
+        // 3. 查询所属生产工单
         WorkOrder workOrder =
                 workOrderMapper.findById(lot.getWorkOrderId());
 
@@ -204,14 +210,14 @@ public class ProductionLotServiceImpl implements ProductionLotService {
             );
         }
 
-        // 3. 检查工艺路线版本
+        // 4. 检查工艺路线版本
         if (workOrder.getRouteVersionId() == null) {
             throw new IllegalArgumentException(
                     "生产工单未绑定工艺路线版本"
             );
         }
 
-        // 4. 查询工艺路线下的全部工序
+        // 5. 查询工艺路线下的全部工序
         List<ProcessStep> steps =
                 processStepMapper.findByRouteVersionId(
                         workOrder.getRouteVersionId()
@@ -223,46 +229,13 @@ public class ProductionLotServiceImpl implements ProductionLotService {
             );
         }
 
-        // 5. 防止重复生成工序任务
-        int taskCount = operationTaskMapper.countByLotId(id);
-
-        if (taskCount > 0) {
-            throw new IllegalArgumentException(
-                    "该生产批次已经生成工序任务，不能重复生成"
-            );
-        }
-
-        // 6. 按工序顺序生成任务
-        for (int i = 0; i < steps.size(); i++) {
-
-            ProcessStep step = steps.get(i);
-
-            OperationTask task = new OperationTask();
-
-            task.setTaskCode(generateTaskCode());
-            task.setLotId(lot.getId());
-            task.setProcessStepId(step.getId());
-            task.setSequenceNo(step.getSequenceNo());
-
-            // 每道工序的计划处理数量等于批次计划数量
-            task.setPlannedQty(lot.getPlannedQty());
-
-            task.setInputQty(0);
-            task.setCompletedQty(0);
-            task.setGoodQty(0);
-            task.setDefectQty(0);
-
-            // 第一条工序可执行，其余等待前序工序
-            task.setStatus(i == 0 ? "READY" : "PENDING");
-
-            int result = operationTaskMapper.insert(task);
-
-            if (result != 1) {
-                throw new IllegalArgumentException(
-                        "工序任务生成失败：" + step.getStepName()
-                );
-            }
-        }
+        // 6. 创建第一轮及其完整工序任务
+        productionRoundTaskService.createRoundWithTasks(
+                lot.getId(),
+                1,
+                lot.getPlannedQty(),
+                steps
+        );
 
         // 7. 更新生产批次状态
         int result = productionLotMapper.startProduction(id);
@@ -280,13 +253,28 @@ public class ProductionLotServiceImpl implements ProductionLotService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void hold(Long id) {
-        findById(id);
 
+        // 1. 先锁定生产批次
+        ProductionLot lot =
+                productionLotMapper.findByIdForUpdate(id);
+
+        if (lot == null) {
+            throw new IllegalArgumentException("生产批次不存在");
+        }
+
+        // 2. 只有生产中的批次允许暂停
+        if (!"IN_PROGRESS".equals(lot.getStatus())) {
+            throw new IllegalArgumentException(
+                    "只有生产中的批次可以暂停"
+            );
+        }
+
+        // 3. 更新批次状态
         int result = productionLotMapper.hold(id);
 
         if (result != 1) {
             throw new IllegalArgumentException(
-                    "只有生产中的批次可以暂停"
+                    "批次暂停失败，请刷新后重试"
             );
         }
     }
@@ -297,13 +285,28 @@ public class ProductionLotServiceImpl implements ProductionLotService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void resume(Long id) {
-        findById(id);
 
+        // 1. 先锁定生产批次
+        ProductionLot lot =
+                productionLotMapper.findByIdForUpdate(id);
+
+        if (lot == null) {
+            throw new IllegalArgumentException("生产批次不存在");
+        }
+
+        // 2. 只有暂停中的批次允许恢复
+        if (!"HOLD".equals(lot.getStatus())) {
+            throw new IllegalArgumentException(
+                    "只有暂停中的批次可以恢复"
+            );
+        }
+
+        // 3. 更新批次状态
         int result = productionLotMapper.resume(id);
 
         if (result != 1) {
             throw new IllegalArgumentException(
-                    "只有暂停中的批次可以恢复"
+                    "批次恢复失败，请刷新后重试"
             );
         }
     }
@@ -340,17 +343,6 @@ public class ProductionLotServiceImpl implements ProductionLotService {
      */
     private String generateLotCode() {
         return "LOT"
-                + System.currentTimeMillis()
-                + UUID.randomUUID()
-                .toString()
-                .substring(0, 6)
-                .toUpperCase();
-    }
-    /**
-     * 生成工序任务编号
-     */
-    private String generateTaskCode() {
-        return "TASK"
                 + System.currentTimeMillis()
                 + UUID.randomUUID()
                 .toString()
