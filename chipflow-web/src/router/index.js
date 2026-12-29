@@ -45,6 +45,13 @@ const routes = [
             },
 
             {
+                path: 'iot-monitor',
+                component: () => import('../views/iot-monitor/IoTMonitor.vue'),
+                meta: { roles: ['ADMIN', 'EQUIPMENT'] }
+            },
+
+
+            {
                 path: 'operation-tasks',
                 component: () => import('../views/operation-tasks/OperationTasks.vue'),
                 meta: { roles: ['ADMIN', 'PRODUCTION'] }
