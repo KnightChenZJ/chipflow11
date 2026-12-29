@@ -17,6 +17,10 @@ import java.util.List;
 
 import static com.chipflow.chipflowserver.controller.AuthController.LOGIN_USER;
 
+import com.chipflow.chipflowserver.dto.EquipmentCreateRequest;
+import com.chipflow.chipflowserver.vo.EquipmentCreateResultVO;
+import jakarta.validation.Valid;
+
 @RestController
 @RequestMapping("/api/equipments")
 @RequiredArgsConstructor
@@ -46,9 +50,14 @@ public class EquipmentController {
      * 新增设备
      */
     @PostMapping
-    public ApiResponse<Void> create(@RequestBody Equipment equipment) {
-        equipmentService.create(equipment);
-        return ApiResponse.success("设备新增成功", null);
+    public ApiResponse<EquipmentCreateResultVO> create(
+            @Valid @RequestBody EquipmentCreateRequest request
+    ) {
+
+        return ApiResponse.success(
+                "设备新增成功",
+                equipmentService.create(request)
+        );
     }
 
 

@@ -1,7 +1,10 @@
 package com.chipflow.chipflowserver.service;
 
+import com.chipflow.chipflowserver.dto.EquipmentCreateRequest;
+import com.chipflow.chipflowserver.vo.EquipmentCreateResultVO;
 import com.chipflow.chipflowserver.entity.Equipment;
 import com.chipflow.chipflowserver.entity.EquipmentMaintenance;
+
 
 import java.util.List;
 
@@ -21,6 +24,9 @@ public interface EquipmentService {
      * 新增设备
      */
     void create(Equipment equipment);
+
+    EquipmentCreateResultVO create(EquipmentCreateRequest request);
+
 
 
     /**

@@ -11,17 +11,40 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+import com.chipflow.chipflowserver.dto.EquipmentCreateRequest;
+import com.chipflow.chipflowserver.iot.IotdaIntegrationException;
+import com.chipflow.chipflowserver.iot.service.HuaweiIotdaDeviceService;
+import com.chipflow.chipflowserver.iot.service.IotdaDeviceRegistration;
+import com.chipflow.chipflowserver.vo.EquipmentCreateResultVO;
+import org.springframework.beans.factory.ObjectProvider;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+
 @Service
 public class EquipmentServiceImpl implements EquipmentService {
 
     private final EquipmentMapper equipmentMapper;
     private final EquipmentMaintenanceMapper maintenanceMapper;
 
+    private static final Logger log =
+            LoggerFactory.getLogger(EquipmentServiceImpl.class);
+
+    private final EquipmentRegistrationPersistenceService registrationPersistenceService;
+
+    private final ObjectProvider<HuaweiIotdaDeviceService> iotdaDeviceServiceProvider;
+
     public EquipmentServiceImpl(
             EquipmentMapper equipmentMapper,
-            EquipmentMaintenanceMapper maintenanceMapper) {
+            EquipmentMaintenanceMapper maintenanceMapper,
+            EquipmentRegistrationPersistenceService registrationPersistenceService,
+            ObjectProvider<HuaweiIotdaDeviceService> iotdaDeviceServiceProvider
+    ) {
+
         this.equipmentMapper = equipmentMapper;
         this.maintenanceMapper = maintenanceMapper;
+        this.registrationPersistenceService = registrationPersistenceService;
+        this.iotdaDeviceServiceProvider = iotdaDeviceServiceProvider;
     }
 
     @Override
@@ -80,6 +103,155 @@ public class EquipmentServiceImpl implements EquipmentService {
 
         equipmentMapper.insert(equipment);
     }
+
+    @Override
+    public EquipmentCreateResultVO create(
+            EquipmentCreateRequest request
+    ) {
+
+        if (request == null) {
+            throw new IllegalArgumentException("设备信息不能为空");
+        }
+
+        Equipment equipment = new Equipment();
+
+        equipment.setEquipmentCode(
+                request.getEquipmentCode() == null
+                        ? null
+                        : request.getEquipmentCode().trim()
+        );
+
+        equipment.setEquipmentName(
+                request.getEquipmentName() == null
+                        ? null
+                        : request.getEquipmentName().trim()
+        );
+
+        equipment.setEquipmentType(request.getEquipmentType());
+        equipment.setManufacturer(request.getManufacturer());
+        equipment.setModel(request.getModel());
+        equipment.setProductionLineId(request.getProductionLineId());
+
+        String code = equipment.getEquipmentCode();
+
+        if (code == null || code.isBlank()) {
+            throw new IllegalArgumentException("设备编号不能为空");
+        }
+
+        if (equipment.getEquipmentName() == null
+                || equipment.getEquipmentName().isBlank()) {
+            throw new IllegalArgumentException("设备名称不能为空");
+        }
+
+        if (equipmentMapper.findByEquipmentCode(code) != null) {
+            throw new IllegalArgumentException("设备编号已经存在");
+        }
+
+        equipment.setStatus("IDLE");
+
+        boolean registerIotda =
+                Boolean.TRUE.equals(request.getRegisterIotda());
+
+        EquipmentCreateResultVO result =
+                new EquipmentCreateResultVO();
+
+        result.setEquipmentCode(code);
+        result.setIotdaRegistered(false);
+
+        // 只在 ChipFlow 本地创建设备
+        if (!registerIotda) {
+
+            int rows = equipmentMapper.insert(equipment);
+
+            if (rows != 1 || equipment.getId() == null) {
+                throw new IllegalStateException("设备新增失败");
+            }
+
+            result.setEquipmentId(equipment.getId());
+
+            return result;
+        }
+
+        // 启用 IoTDA 注册时，Node ID 使用设备编号
+        if (!code.matches("[A-Za-z0-9_-]{4,64}")) {
+            throw new IllegalArgumentException(
+                    "启用 IoTDA 注册时，设备编号必须为4到64位字母、数字、下划线或连接符"
+            );
+        }
+
+        HuaweiIotdaDeviceService iotdaService =
+                iotdaDeviceServiceProvider.getIfAvailable();
+
+        if (iotdaService == null) {
+            throw new IotdaIntegrationException(
+                    "华为云 IoTDA 尚未启用，请检查 IOTDA_ENABLED 配置"
+            );
+        }
+
+        // 第一步：在华为云注册设备
+        IotdaDeviceRegistration registration =
+                iotdaService.registerDevice(
+                        code,
+                        equipment.getEquipmentName()
+                );
+
+        try {
+
+            // 第二步：在一个本地事务中创建设备档案和绑定记录
+            Long equipmentId =
+                    registrationPersistenceService.createAndBind(
+                            equipment,
+                            registration.productId(),
+                            registration.deviceId(),
+                            registration.nodeId()
+                    );
+
+            result.setEquipmentId(equipmentId);
+            result.setIotdaRegistered(true);
+            result.setProductId(registration.productId());
+            result.setDeviceId(registration.deviceId());
+            result.setNodeId(registration.nodeId());
+
+            // 仅向本次创建操作的管理员返回一次
+            result.setDeviceSecret(registration.deviceSecret());
+
+            log.info(
+                    "ChipFlow设备与IoTDA绑定成功，equipmentId={}, deviceId={}",
+                    equipmentId,
+                    registration.deviceId()
+            );
+
+            return result;
+
+        } catch (RuntimeException e) {
+
+            // 数据库事务失败后，尝试删除刚注册的云端设备
+            try {
+
+                iotdaService.deleteDevice(
+                        registration.deviceId()
+                );
+
+            } catch (Exception cleanupException) {
+
+                log.error(
+                        "本地设备保存失败，且IoTDA自动清理失败，deviceId={}",
+                        registration.deviceId(),
+                        cleanupException
+                );
+
+                throw new IotdaIntegrationException(
+                        "本地设备保存失败，且云端设备自动清理失败。"
+                                + "请在 IoTDA 控制台核查设备："
+                                + registration.deviceId()
+                );
+            }
+
+            throw e;
+        }
+    }
+
+
 
 
 

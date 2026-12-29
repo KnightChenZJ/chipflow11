@@ -260,6 +260,21 @@
             />
           </el-select>
         </el-form-item>
+
+        <el-form-item label="云端接入">
+          <div class="iotda-form-option">
+            <el-switch
+                v-model="form.registerIotda"
+                active-text="注册至华为云 IoTDA"
+                inactive-text="仅本地创建"
+            />
+
+            <p class="iotda-form-tip">
+              开启后，将自动注册至 ChipFlowEquipment 产品并完成设备绑定。
+              设备编号将作为 IoTDA Node ID。
+            </p>
+          </div>
+        </el-form-item>
       </el-form>
 
       <template #footer>
@@ -270,6 +285,88 @@
             @click="handleSubmit"
         >
           保存
+        </el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 华为云 IoTDA 注册凭证弹窗 -->
+    <el-dialog
+        v-model="credentialsDialogVisible"
+        title="华为云设备注册成功"
+        width="560px"
+        destroy-on-close
+        @closed="clearCreatedCredentials"
+    >
+      <el-alert
+          title="请立即复制并保存设备密钥。关闭此窗口后，系统不会再次展示该密钥。"
+          type="warning"
+          :closable="false"
+          show-icon
+          class="credential-alert"
+      />
+
+      <el-descriptions
+          v-if="createdCredentials"
+          :column="1"
+          border
+          class="credential-descriptions"
+      >
+        <el-descriptions-item label="ChipFlow 设备编号">
+          {{ createdCredentials.equipmentCode }}
+        </el-descriptions-item>
+
+        <el-descriptions-item label="Product ID">
+          {{ createdCredentials.productId }}
+        </el-descriptions-item>
+
+        <el-descriptions-item label="Device ID">
+          {{ createdCredentials.deviceId }}
+        </el-descriptions-item>
+
+        <el-descriptions-item label="Node ID">
+          {{ createdCredentials.nodeId }}
+        </el-descriptions-item>
+      </el-descriptions>
+
+      <div
+          v-if="createdCredentials"
+          class="credential-secret"
+      >
+        <div class="credential-secret-label">
+          Device Secret
+        </div>
+
+        <el-input
+            :model-value="createdCredentials.deviceSecret"
+            type="password"
+            show-password
+            readonly
+        />
+
+        <el-button
+            type="primary"
+            :icon="CopyDocument"
+            @click="copyDeviceSecret"
+        >
+          复制设备密钥
+        </el-button>
+      </div>
+
+      <div class="credential-footer-tip">
+        Device Secret 用于 Java 模拟设备连接华为云 IoTDA。
+        请将其保存在安全位置，不要提交到 GitHub。
+      </div>
+
+      <template #footer>
+        <el-button @click="credentialsDialogVisible = false">
+          关闭
+        </el-button>
+
+        <el-button
+            type="primary"
+            @click="credentialsDialogVisible = false"
+        >
+          已保存，完成
         </el-button>
       </template>
     </el-dialog>
@@ -452,7 +549,8 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   Plus,
   Search,
-  Refresh
+  Refresh,
+  CopyDocument
 } from '@element-plus/icons-vue'
 
 import {
@@ -467,6 +565,7 @@ import {
   restoreEquipmentApi
 } from '@/api/equipments'
 
+
 // 数据
 const equipments = ref([])
 const productionLines = ref([])
@@ -480,6 +579,13 @@ const statusFilter = ref('')
 
 const dialogVisible = ref(false)
 const formRef = ref(null)
+
+// IoTDA 注册凭证弹窗
+const credentialsDialogVisible = ref(false)
+
+// 保存本次新注册设备的凭证
+const createdCredentials = ref(null)
+
 
 const maintenanceDialogVisible = ref(false)
 const completeDialogVisible = ref(false)
@@ -505,7 +611,8 @@ const emptyForm = () => ({
   equipmentType: '',
   manufacturer: '',
   model: '',
-  productionLineId: null
+  productionLineId: null,
+  registerIotda: false
 })
 
 const form = ref(emptyForm())
@@ -643,42 +750,119 @@ function openCreateDialog() {
 }
 
 // 提交新增设备
+// 提交新增设备
 async function handleSubmit() {
   if (!formRef.value) return
 
+  // 1. 表单基础校验
   try {
     await formRef.value.validate()
   } catch {
     return
   }
 
+  // 2. 规范化设备编号和名称
+  const equipmentCode = form.value.equipmentCode.trim()
+  const equipmentName = form.value.equipmentName.trim()
+
+  // 3. 如果开启 IoTDA 注册，额外校验 Node ID
+  if (
+      form.value.registerIotda &&
+      !/^[A-Za-z0-9_-]{4,64}$/.test(equipmentCode)
+  ) {
+    ElMessage.warning(
+        '启用 IoTDA 注册时，设备编号必须为4到64位字母、数字、下划线或中划线'
+    )
+    return
+  }
+
   submitting.value = true
 
   try {
-    // 新建设备不允许由前端指定状态或最近维护时间
+    // 4. 组装提交数据
     const data = {
-      equipmentCode: form.value.equipmentCode,
-      equipmentName: form.value.equipmentName,
+      equipmentCode,
+      equipmentName,
       equipmentType: form.value.equipmentType,
       manufacturer: form.value.manufacturer,
       model: form.value.model,
-      productionLineId: form.value.productionLineId || null
+      productionLineId: form.value.productionLineId || null,
+      registerIotda: form.value.registerIotda
     }
 
-    await createEquipmentApi(data)
+    // 5. 调用原来的新增设备 API
+    const response = await createEquipmentApi(data)
 
-    ElMessage.success('设备新增成功')
+    // request.js 已经解包 Axios response，
+    // 此处 response 是后端 ApiResponse 对象
+    const result = response?.data
+
+    // 6. 关闭新增设备弹窗
     dialogVisible.value = false
+
+    // 7. 刷新设备列表
     await loadData()
 
+    // 8. 判断是否注册了华为云
+    if (result?.iotdaRegistered) {
+
+      createdCredentials.value = result
+
+      credentialsDialogVisible.value = true
+
+      ElMessage.success('设备创建并注册华为云成功')
+
+    } else {
+
+      ElMessage.success('设备新增成功')
+
+    }
+
   } catch (error) {
+
     console.error('新增设备失败：', error)
+
     ElMessage.error(
-        error.response?.data?.message || '设备新增失败'
+        error.response?.data?.message ||
+        error.message ||
+        '设备新增失败'
     )
+
   } finally {
+
     submitting.value = false
+
   }
+}
+
+// 复制华为云 Device Secret
+async function copyDeviceSecret() {
+
+  const secret = createdCredentials.value?.deviceSecret
+
+  if (!secret) {
+    ElMessage.warning('没有可复制的设备密钥')
+    return
+  }
+
+  try {
+
+    await navigator.clipboard.writeText(secret)
+
+    ElMessage.success('Device Secret 已复制')
+
+  } catch (error) {
+
+    console.error('复制设备密钥失败：', error)
+
+    ElMessage.error('复制失败，请检查浏览器剪贴板权限')
+
+  }
+}
+
+// 关闭凭证弹窗后清除敏感信息
+function clearCreatedCredentials() {
+  createdCredentials.value = null
 }
 
 // 打开维护弹窗
@@ -1069,4 +1253,52 @@ onMounted(() => {
     padding: 12px;
   }
 }
+
+/* IoTDA 云端注册选项 */
+.iotda-form-option {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.iotda-form-tip {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* 云端注册凭证 */
+.credential-alert {
+  margin-bottom: 20px;
+}
+
+.credential-descriptions {
+  margin-bottom: 20px;
+}
+
+.credential-secret {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e5eaf2;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.credential-secret-label {
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.credential-footer-tip {
+  margin-top: 16px;
+  color: #94a3b8;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
 </style>
