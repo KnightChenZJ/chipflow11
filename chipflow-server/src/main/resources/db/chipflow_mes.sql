@@ -222,6 +222,7 @@ CREATE TABLE IF NOT EXISTS operation_task (
     lot_id BIGINT NOT NULL COMMENT '生产批次ID',
     round_id BIGINT COMMENT '生产轮次ID',
     process_step_id BIGINT NOT NULL COMMENT '工艺工序ID',
+    sequence_no INT NOT NULL DEFAULT 0 COMMENT '工序顺序',
     equipment_id BIGINT COMMENT '执行设备ID',
     planned_qty INT NOT NULL DEFAULT 0 COMMENT '计划数量',
     input_qty INT NOT NULL DEFAULT 0 COMMENT '投入数量',

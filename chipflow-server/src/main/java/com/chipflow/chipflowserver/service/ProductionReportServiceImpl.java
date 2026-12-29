@@ -1,5 +1,5 @@
 
-package com.chipflow.chipflowserver.service.impl;
+package com.chipflow.chipflowserver.service;
 
 import com.chipflow.chipflowserver.dto.ProductionReportRequest;
 import com.chipflow.chipflowserver.entity.*;
@@ -463,6 +463,9 @@ public class ProductionReportServiceImpl
         if (productionLotMapper.updateProductionQuantities(lot) != 1) {
             throw new IllegalStateException("生产批次数量汇总失败");
         }
+
+        // 同步汇总到所属工单数量
+        workOrderMapper.syncQuantitiesByWorkOrderId(lot.getWorkOrderId());
 
         int plannedQty = safe(lot.getPlannedQty());
         int accumulatedGoodQty = safe(lot.getGoodQty());

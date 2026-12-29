@@ -27,12 +27,7 @@ public class ProcessStepServiceImpl implements ProcessStepService {
 
     @Override
     public List<ProcessStep> findByRouteVersionId(Long routeVersionId) {
-        ProcessRouteVersion version =
-                versionMapper.findByIdForUpdate(routeVersionId);
-
-        if (version == null) {
-            throw new IllegalArgumentException("工艺路线版本不存在");
-        }
+        ProcessRouteVersion version = findVersion(routeVersionId);
         return stepMapper.findByRouteVersionId(version.getId());
     }
 
@@ -50,6 +45,7 @@ public class ProcessStepServiceImpl implements ProcessStepService {
         }
 
         checkDraft(version);
+        checkSequenceNo(dto.getSequenceNo());
 
         String stepCode = dto.getStepCode().trim();
 
@@ -92,6 +88,7 @@ public class ProcessStepServiceImpl implements ProcessStepService {
         }
 
         checkDraft(version);
+        checkSequenceNo(dto.getSequenceNo());
         String stepCode = dto.getStepCode().trim();
 
         ProcessStep sameCode =
@@ -181,6 +178,12 @@ public class ProcessStepServiceImpl implements ProcessStepService {
         if (!"DRAFT".equals(version.getStatus())) {
             throw new IllegalArgumentException(
                     "只有草稿版本才能管理工序");
+        }
+    }
+
+    private void checkSequenceNo(Integer sequenceNo) {
+        if (sequenceNo == null || sequenceNo <= 0) {
+            throw new IllegalArgumentException("工序顺序必须为大于 0 的正整数");
         }
     }
 }
