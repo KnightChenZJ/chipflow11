@@ -1,107 +1,92 @@
-
 <template>
   <div class="login-page">
-    <!-- 左侧品牌区域 -->
-    <section class="login-brand">
-      <div class="brand-content">
+    <div class="login-aurora-blue"></div>
+    <div class="login-aurora-purple"></div>
+
+    <div class="login-layout">
+      <!-- 左侧品牌介绍（Apple 官网风排版） -->
+      <section class="login-copy">
         <div class="brand-logo">
           <div class="logo-icon">
             <el-icon><Cpu /></el-icon>
           </div>
-          <span>Chip<span class="logo-highlight">Flow</span></span>
+          <span>ChipFlow</span>
         </div>
 
-        <div class="brand-intro">
-          <div class="intro-tag">SMART MANUFACTURING PLATFORM</div>
-          <h1>让芯片制造<br />更加智能、高效</h1>
-          <p>
-            面向芯片制造企业的一体化智能运营管理平台，
-            实现生产流程数字化、工艺管理标准化和制造过程透明化。
-          </p>
+        <div class="eyebrow">SMART MANUFACTURING PLATFORM</div>
 
-          <div class="brand-features">
-            <div class="feature-item">
-              <span class="feature-dot"></span>
-              <span>生产执行管理</span>
-            </div>
-            <div class="feature-item">
-              <span class="feature-dot"></span>
-              <span>工艺路线管理</span>
-            </div>
-            <div class="feature-item">
-              <span class="feature-dot"></span>
-              <span>质量追溯分析</span>
-            </div>
-          </div>
+        <h1>
+          让芯片制造<br />
+          更智能、更透明。
+        </h1>
+
+        <p class="subtitle">
+          面向芯片制造企业的一体化智能运营管理平台，实现产品主数据、工艺路线、工单批次、设备调度与质量追溯的全流程数字化协同。
+        </p>
+
+        <div class="feature-pills">
+          <span class="pill-item"><i class="dot"></i>生产执行管理</span>
+          <span class="pill-item"><i class="dot"></i>工艺路线版本</span>
+          <span class="pill-item"><i class="dot"></i>设备状态联动</span>
+          <span class="pill-item"><i class="dot"></i>良率与追溯</span>
         </div>
+      </section>
 
-        <div class="brand-footer">
-          <span>CHIPFLOW SMART MANUFACTURING</span>
-          <span>© 2026 ChipFlow</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- 右侧登录区域 -->
-    <section class="login-panel">
-      <div class="login-container">
-        <div class="welcome-text">
-          <div class="welcome-label">WELCOME BACK</div>
+      <!-- 右侧毛玻璃登录卡片 -->
+      <section class="login-card">
+        <div class="card-header">
+          <div class="card-eyebrow">WELCOME BACK</div>
           <h2>欢迎回来</h2>
-          <p>登录 ChipFlow，开启智能制造管理之旅</p>
+          <p>登录 ChipFlow，开启智能制造管理工作台</p>
         </div>
 
         <el-form
-            ref="loginFormRef"
-            :model="loginForm"
-            :rules="loginRules"
-            class="login-form"
-            @keyup.enter="handleLogin"
+          ref="loginFormRef"
+          :model="loginForm"
+          :rules="loginRules"
+          class="login-form"
+          @keyup.enter="handleLogin"
         >
           <el-form-item prop="username">
             <label class="form-label">用户名</label>
             <el-input
-                v-model="loginForm.username"
-                size="large"
-                placeholder="请输入用户名"
-                :prefix-icon="User"
-                clearable
+              v-model="loginForm.username"
+              size="large"
+              placeholder="请输入用户名"
+              :prefix-icon="User"
+              clearable
             />
           </el-form-item>
 
           <el-form-item prop="password">
             <label class="form-label">密码</label>
             <el-input
-                v-model="loginForm.password"
-                size="large"
-                type="password"
-                placeholder="请输入密码"
-                :prefix-icon="Lock"
-                show-password
+              v-model="loginForm.password"
+              size="large"
+              type="password"
+              placeholder="请输入密码"
+              :prefix-icon="Lock"
+              show-password
             />
           </el-form-item>
 
-          <div class="form-extra">
-            <span>请使用管理员分配的账号登录</span>
-          </div>
+          <div class="form-hint">请使用管理员分配的账号登录</div>
 
           <el-button
-              class="login-button"
-              type="primary"
-              size="large"
-              :loading="loading"
-              @click="handleLogin"
+            class="login-button"
+            type="primary"
+            size="large"
+            :loading="loading"
+            @click="handleLogin"
           >
-            {{ loading ? '正在登录...' : '登 录' }}
+            {{ loading ? '正在登录...' : '登录工作台' }}
             <el-icon v-if="!loading"><ArrowRight /></el-icon>
           </el-button>
         </el-form>
 
-        <div class="login-bottom">
-          <span>登录即表示你同意平台的使用规范</span>
-        </div>
-      </div>
-    </section>
+        <div class="login-footer">© 2026 ChipFlow Smart Manufacturing</div>
+      </section>
+    </div>
   </div>
 </template>
 
@@ -149,7 +134,7 @@ const handleLogin = async () => {
   } catch (error) {
     if (error !== false) {
       ElMessage.error(
-          error?.message || '登录失败，请检查用户名和密码'
+        error?.message || '登录失败，请检查用户名和密码'
       )
     }
   } finally {
@@ -159,430 +144,276 @@ const handleLogin = async () => {
 </script>
 
 <style scoped>
-/* ===== 页面整体 ===== */
 .login-page {
+  position: relative;
   min-height: 100vh;
+  padding: 56px 28px;
   display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
-  position: relative;
-  background:
-      radial-gradient(
-          ellipse at 75% 15%,
-          rgba(112, 151, 255, 0.09),
-          transparent 40%
-      ),
-      linear-gradient(120deg, #f3f6fc, #ffffff 65%);
+  background: #f5f5f7;
+  color: #1d1d1f;
 }
 
-/* ===== 左侧品牌区域 ===== */
-.login-brand {
-  width: 52%;
-  min-height: 100vh;
-  flex-shrink: 0;
-  position: relative;
-  isolation: isolate;
-  overflow: visible;
-  display: flex;
-  align-items: center;
-  background:
-      radial-gradient(
-          circle at 15% 20%,
-          rgba(76, 145, 255, 0.24),
-          transparent 35%
-      ),
-      radial-gradient(
-          circle at 80% 85%,
-          rgba(74, 112, 211, 0.2),
-          transparent 40%
-      ),
-      linear-gradient(135deg, #17243b 0%, #203d64 55%, #254b78 100%);
-  color: #ffffff;
-}
-
-/* 左侧光影 */
-.login-brand::before {
-  content: "";
+.login-aurora-blue,
+.login-aurora-purple {
   position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-      radial-gradient(
-          ellipse at 20% 80%,
-          rgba(52, 130, 255, 0.2),
-          transparent 45%
-      ),
-      radial-gradient(
-          ellipse at 80% 15%,
-          rgba(104, 160, 255, 0.15),
-          transparent 40%
-      );
-  animation: ambientFlow 9s ease-in-out infinite alternate;
-}
-
-/* 右侧边缘柔化 */
-.login-brand::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  top: -10%;
-  right: -100px;
-  width: 200px;
-  height: 120%;
+  border-radius: 50%;
   pointer-events: none;
-  background: linear-gradient(
-      90deg,
-      rgba(37, 75, 120, 0.7),
-      rgba(37, 75, 120, 0.25),
-      rgba(255, 255, 255, 0)
+  filter: blur(130px);
+}
+
+.login-aurora-blue {
+  width: 720px;
+  height: 720px;
+  top: -220px;
+  left: -180px;
+  background: radial-gradient(
+    circle,
+    rgba(52, 141, 255, 0.32),
+    rgba(52, 141, 255, 0.08) 50%,
+    transparent 72%
   );
-  filter: blur(28px);
+  animation: loginFloatBlue 20s ease-in-out infinite alternate;
 }
 
-.brand-content {
-  width: 100%;
-  max-width: 680px;
-  margin: 0 auto;
-  padding: 60px 9%;
+.login-aurora-purple {
+  width: 680px;
+  height: 680px;
+  right: -180px;
+  bottom: -220px;
+  background: radial-gradient(
+    circle,
+    rgba(150, 92, 255, 0.28),
+    rgba(150, 92, 255, 0.08) 50%,
+    transparent 72%
+  );
+  animation: loginFloatPurple 24s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes loginFloatBlue {
+  0% {
+    transform: translate(-4%, -3%) scale(1);
+  }
+  100% {
+    transform: translate(6%, 5%) scale(1.08);
+  }
+}
+
+@keyframes loginFloatPurple {
+  0% {
+    transform: translate(4%, 3%) scale(1);
+  }
+  100% {
+    transform: translate(-5%, -4%) scale(1.07);
+  }
+}
+
+.login-layout {
   position: relative;
-  z-index: 2;
+  z-index: 1;
+  width: min(1120px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 430px);
+  gap: 72px;
+  align-items: center;
 }
 
-/* Logo */
 .brand-logo {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 13px;
-  font-size: 27px;
-  font-weight: 750;
-  letter-spacing: -0.8px;
+  gap: 11px;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #1d1d1f;
+  margin-bottom: 36px;
 }
 
 .logo-icon {
-  width: 43px;
-  height: 43px;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0071e3, #4a9cff);
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 13px;
-  font-size: 25px;
-  color: #ffffff;
-  background: linear-gradient(135deg, #4b9bff, #7169ee);
-  box-shadow: 0 8px 25px rgba(48, 126, 255, 0.35);
+  font-size: 20px;
+  box-shadow: 0 10px 26px rgba(0, 113, 227, 0.28);
 }
 
-.logo-highlight {
-  color: #69b4ff;
+.eyebrow {
+  color: #0071e3;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
 }
 
-/* 品牌介绍 */
-.brand-intro {
-  margin-top: 125px;
-  max-width: 490px;
-  animation: fadeUp 0.8s ease both;
-}
-
-.intro-tag {
-  display: inline-block;
-  padding: 8px 13px;
-  border: 1px solid rgba(138, 187, 255, 0.25);
-  border-radius: 30px;
-  color: #9ecbff;
-  background: rgba(87, 148, 225, 0.12);
-  font-size: 10px;
+.login-copy h1 {
+  margin: 0 0 22px;
+  font-size: 56px;
+  line-height: 1.08;
   font-weight: 700;
-  letter-spacing: 1.8px;
+  letter-spacing: -0.03em;
+  color: #1d1d1f;
 }
 
-.brand-intro h1 {
-  margin: 27px 0 22px;
-  font-size: clamp(34px, 4vw, 48px);
-  line-height: 1.45;
-  letter-spacing: 2px;
-  font-weight: 750;
+.subtitle {
+  max-width: 540px;
+  color: #6e6e73;
+  font-size: 17px;
+  line-height: 1.75;
+  margin: 0 0 32px;
 }
 
-.brand-intro p {
-  max-width: 440px;
-  color: rgba(230, 240, 255, 0.72);
-  font-size: 15px;
-  line-height: 2;
-  letter-spacing: 0.3px;
-}
-
-/* 品牌功能 */
-.brand-features {
+.feature-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 23px;
-  margin-top: 45px;
+  gap: 10px;
 }
 
-.feature-item {
-  display: flex;
+.pill-item {
+  display: inline-flex;
   align-items: center;
-  gap: 9px;
-  color: rgba(239, 246, 255, 0.85);
+  gap: 8px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 8px 22px rgba(45, 60, 100, 0.06);
+  backdrop-filter: blur(18px);
+  color: #1d1d1f;
   font-size: 13px;
+  font-weight: 600;
 }
 
-.feature-dot {
+.dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #64b3ff;
-  box-shadow: 0 0 12px rgba(100, 179, 255, 0.8);
+  background: #0071e3;
 }
 
-/* 左侧底部 */
-.brand-footer {
-  position: absolute;
-  left: 9%;
-  right: 9%;
-  bottom: 35px;
-  display: flex;
-  justify-content: space-between;
-  color: rgba(218, 232, 255, 0.42);
-  font-size: 10px;
-  letter-spacing: 1px;
+.login-card {
+  padding: 36px 32px 28px;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow:
+    0 28px 80px rgba(54, 70, 120, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(30px) saturate(135%);
+  -webkit-backdrop-filter: blur(30px) saturate(135%);
 }
 
-/* ===== 右侧登录区域 ===== */
-.login-panel {
-  flex: 1;
-  min-width: 0;
-  min-height: 100vh;
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 7%;
-  background:
-      radial-gradient(
-          ellipse at 10% 20%,
-          rgba(105, 155, 255, 0.055),
-          transparent 45%
-      ),
-      radial-gradient(
-          ellipse at 90% 90%,
-          rgba(120, 145, 240, 0.045),
-          transparent 45%
-      ),
-      #ffffff;
+.card-header {
+  margin-bottom: 26px;
 }
 
-.login-container {
-  width: 100%;
-  max-width: 390px;
-  animation: fadeUp 0.7s ease both;
-}
-
-/* 欢迎文字 */
-.welcome-text {
-  margin-bottom: 42px;
-}
-
-.welcome-label {
-  margin-bottom: 13px;
-  color: #668de0;
+.card-eyebrow {
+  color: #0071e3;
   font-size: 11px;
-  font-weight: 750;
-  letter-spacing: 2.5px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
 }
 
-.welcome-text h2 {
+.card-header h2 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #1d1d1f;
+}
+
+.card-header p {
   margin: 0;
-  color: #17243b;
-  font-size: 32px;
-  font-weight: 750;
-  letter-spacing: 1px;
-}
-
-.welcome-text p {
-  margin-top: 13px;
-  color: #8a96aa;
+  color: #6e6e73;
   font-size: 14px;
 }
 
-/* 表单 */
-.login-form {
-  width: 100%;
-}
-
 .login-form :deep(.el-form-item) {
-  display: block;
-  margin-bottom: 25px;
+  margin-bottom: 18px;
 }
 
 .form-label {
   display: block;
-  margin-bottom: 11px;
-  color: #35435a;
+  width: 100%;
+  margin-bottom: 6px;
+  color: #6e6e73;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .login-form :deep(.el-input__wrapper) {
-  min-height: 48px;
-  padding: 0 15px;
-  border-radius: 10px;
-  background: #f7f9fc;
-  box-shadow: 0 0 0 1px #e9edf4 inset;
-  transition: all 0.25s ease;
+  height: 48px;
+  border-radius: 12px !important;
 }
 
-.login-form :deep(.el-input__wrapper:hover) {
-  background: #ffffff;
-  box-shadow: 0 0 0 1px #b9c9e7 inset;
+.form-hint {
+  margin: 4px 0 20px;
+  color: #86868b;
+  font-size: 12.5px;
 }
 
-.login-form :deep(.el-input__wrapper.is-focus) {
-  background: #ffffff;
-  box-shadow:
-      0 0 0 1px #638de0 inset,
-      0 0 0 4px rgba(99, 141, 224, 0.1);
-}
-
-.login-form :deep(.el-input__inner) {
-  color: #26364f;
-  font-size: 14px;
-}
-
-.login-form :deep(.el-input__inner::placeholder) {
-  color: #b1bac9;
-}
-
-.login-form :deep(.el-input__prefix-inner) {
-  color: #8b9bb5;
-  font-size: 17px;
-}
-
-/* 表单提示 */
-.form-extra {
-  margin: 2px 0 27px;
-  color: #9ba6b7;
-  font-size: 12px;
-}
-
-/* 登录按钮 */
 .login-button {
   width: 100%;
-  height: 49px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 10px;
-  border: none;
-  border-radius: 10px;
-  background: linear-gradient(110deg, #397ee8, #587de9, #716de9);
-  box-shadow: 0 8px 20px rgba(77, 119, 224, 0.23);
-  color: #ffffff;
+  height: 48px;
   font-size: 15px;
-  font-weight: 650;
-  letter-spacing: 3px;
-  transition: all 0.25s ease;
+  font-weight: 600;
+  border-radius: 999px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
-.login-button:hover {
-  transform: translateY(-2px);
-  background: linear-gradient(110deg, #478af1, #668af0, #817af0);
-  box-shadow: 0 12px 25px rgba(77, 119, 224, 0.32);
-}
-
-.login-button:active {
-  transform: translateY(0);
-}
-
-/* 登录底部 */
-.login-bottom {
-  margin-top: 38px;
+.login-footer {
+  margin-top: 22px;
   text-align: center;
-  color: #aab3c1;
+  color: #86868b;
   font-size: 12px;
-}
-
-/* ===== 动画 ===== */
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes ambientFlow {
-  0% {
-    opacity: 0.65;
-    transform: scale(1);
-  }
-
-  100% {
-    opacity: 1;
-    transform: scale(1.06);
-  }
-}
-
-/* ===== 响应式布局 ===== */
-@media (max-width: 1000px) {
-  .login-brand {
-    width: 46%;
-  }
-
-  .brand-content {
-    padding-left: 8%;
-    padding-right: 8%;
-  }
-
-  .brand-intro h1 {
-    font-size: 36px;
-  }
-
-  .brand-features {
-    gap: 14px;
-  }
-
-  .login-panel {
-    padding: 35px 6%;
-  }
-}
-
-@media (max-width: 760px) {
-  .login-page {
-    min-height: 100vh;
-  }
-
-  .login-brand {
-    display: none;
-  }
-
-  .login-panel {
-    min-height: 100vh;
-    padding: 35px 25px;
-  }
-
-  .login-container {
-    max-width: 420px;
-  }
-
-  .welcome-text {
-    margin-bottom: 35px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .login-aurora-blue,
+  .login-aurora-purple {
+    animation: none;
   }
 }
-.login-page {
-  background: red !important;
+
+@media (max-width: 900px) {
+  .login-layout {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    max-width: 480px;
+  }
+
+  .login-copy h1 {
+    font-size: 40px;
+  }
+
+  .brand-logo {
+    margin-bottom: 22px;
+  }
+}
+
+@media (max-width: 520px) {
+  .login-page {
+    padding: 36px 16px;
+  }
+
+  .login-copy h1 {
+    font-size: 34px;
+  }
+
+  .login-card {
+    padding: 28px 22px 22px;
+  }
 }
 </style>

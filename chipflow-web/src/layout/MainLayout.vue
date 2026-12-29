@@ -1,4 +1,3 @@
-
 <template>
   <div class="app-layout">
     <Sidebar />
@@ -7,7 +6,13 @@
       <Topbar />
 
       <section class="content">
-        <router-view />
+        <router-view v-slot="{ Component, route }">
+          <Transition name="cf-page" mode="out-in">
+            <div :key="route.path" class="cf-page-stage">
+              <component :is="Component" />
+            </div>
+          </Transition>
+        </router-view>
       </section>
     </main>
   </div>

@@ -464,9 +464,6 @@ public class ProductionReportServiceImpl
             throw new IllegalStateException("生产批次数量汇总失败");
         }
 
-        // 同步汇总到所属工单数量
-        workOrderMapper.syncQuantitiesByWorkOrderId(lot.getWorkOrderId());
-
         int plannedQty = safe(lot.getPlannedQty());
         int accumulatedGoodQty = safe(lot.getGoodQty());
 
