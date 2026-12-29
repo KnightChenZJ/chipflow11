@@ -385,6 +385,8 @@ public class ProductionReportServiceImpl
         completeRoundAndUpdateLot(context);
     }
 
+
+
     /**
      * 完成本轮汇总，并判断批次是否需要补产
      */
@@ -396,6 +398,11 @@ public class ProductionReportServiceImpl
 
         Long lotId = lot.getId();
         Long roundId = round.getId();
+        Long workOrderId = lot.getWorkOrderId();
+
+        if (workOrderId == null) {
+            throw new IllegalStateException("生产批次未关联所属工单");
+        }
 
         // 检查当前轮次是否所有任务都已完成
         int uncompletedCount =
@@ -406,7 +413,7 @@ public class ProductionReportServiceImpl
 
         if (uncompletedCount != 0) {
             throw new IllegalStateException(
-                    "当前轮次仍存在未完成的工序任务，不能汇总轮次"
+                    "当前轮次仍存在未完成的工序任务"
             );
         }
 
@@ -420,24 +427,20 @@ public class ProductionReportServiceImpl
             throw new IllegalStateException("当前轮次没有工序任务");
         }
 
-        // 第一条任务的实际投入数量
         OperationTask firstTask = tasks.get(0);
-
-        // 最后一条任务的最终产出
         OperationTask lastTask = tasks.get(tasks.size() - 1);
 
         int roundInputQty = safe(firstTask.getInputQty());
         int roundCompletedQty = safe(lastTask.getCompletedQty());
         int roundGoodQty = safe(lastTask.getGoodQty());
 
-        // 不良数量采用本轮所有工序不良数量之和
         int roundDefectQty = 0;
 
         for (OperationTask item : tasks) {
             roundDefectQty += safe(item.getDefectQty());
         }
 
-        // 更新轮次汇总数量
+        // 更新轮次汇总
         round.setInputQty(roundInputQty);
         round.setCompletedQty(roundCompletedQty);
         round.setGoodQty(roundGoodQty);
@@ -452,21 +455,10 @@ public class ProductionReportServiceImpl
         }
 
         // 累加批次实际生产数量
-        lot.setInputQty(
-                safe(lot.getInputQty()) + roundInputQty
-        );
-
-        lot.setCompletedQty(
-                safe(lot.getCompletedQty()) + roundCompletedQty
-        );
-
-        lot.setGoodQty(
-                safe(lot.getGoodQty()) + roundGoodQty
-        );
-
-        lot.setDefectQty(
-                safe(lot.getDefectQty()) + roundDefectQty
-        );
+        lot.setInputQty(safe(lot.getInputQty()) + roundInputQty);
+        lot.setCompletedQty(safe(lot.getCompletedQty()) + roundCompletedQty);
+        lot.setGoodQty(safe(lot.getGoodQty()) + roundGoodQty);
+        lot.setDefectQty(safe(lot.getDefectQty()) + roundDefectQty);
 
         if (productionLotMapper.updateProductionQuantities(lot) != 1) {
             throw new IllegalStateException("生产批次数量汇总失败");
@@ -485,21 +477,21 @@ public class ProductionReportServiceImpl
                 throw new IllegalStateException("生产批次完工失败");
             }
 
-            // 批次完工后检查所属工单是否全部达标并自动完工
-            workOrderMapper.completeIfAllLotsDone(lot.getWorkOrderId());
+            // 批次完工后，重新汇总所属工单
+            if (workOrderMapper.syncProductionSummary(lot.getWorkOrderId()) != 1) {
+                throw new IllegalStateException("工单生产汇总同步失败");
+            }
 
             return;
         }
 
-        // 未达到计划数量，创建下一轮完整工序任务
+        // 尚未达到计划数量，创建下一轮完整工序任务
         int remainingQty = plannedQty - accumulatedGoodQty;
 
         Integer maxRoundNo = productionRoundMapper.findMaxRoundNo(lotId);
-
         int nextRoundNo = (maxRoundNo == null ? 0 : maxRoundNo) + 1;
 
-        WorkOrder workOrder =
-                workOrderMapper.findById(lot.getWorkOrderId());
+        WorkOrder workOrder = workOrderMapper.findById(workOrderId);
 
         if (workOrder == null) {
             throw new IllegalStateException("生产批次所属工单不存在");
@@ -524,7 +516,19 @@ public class ProductionReportServiceImpl
                 remainingQty,
                 steps
         );
+
+        // 创建下一轮任务后，同步所属工单的生产汇总
+        if (workOrderMapper.syncProductionSummary(lot.getWorkOrderId()) != 1) {
+            throw new IllegalStateException("工单生产汇总同步失败");
+        }
+
+        // 本轮未达标也同步工单数量，确保列表和详情及时更新
+        if (workOrderMapper.syncProductionSummary(workOrderId) != 1) {
+            throw new IllegalStateException("工单生产数量同步失败");
+        }
     }
+
+
 
     /**
      * 按统一顺序锁定批次、轮次、任务

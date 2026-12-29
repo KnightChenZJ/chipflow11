@@ -30,40 +30,39 @@ public interface EquipmentMapper {
     Equipment findById(@Param("id") Long id);
 
     /**
-     * 根据 ID 查询并锁定设备，防止并发分配
+     * 根据 ID 查询并锁定设备
      */
     @Select("""
-    SELECT *
-    FROM equipment
-    WHERE id = #{id}
-    FOR UPDATE
-    """)
+        SELECT *
+        FROM equipment
+        WHERE id = #{id}
+        FOR UPDATE
+        """)
     Equipment findByIdForUpdate(@Param("id") Long id);
 
     /**
      * 仅当设备处于空闲状态时，更新设备状态
      */
     @Update("""
-    UPDATE equipment
-    SET status = #{status}
-    WHERE id = #{id}
-      AND status = 'IDLE'
-    """)
+        UPDATE equipment
+        SET status = #{status}
+        WHERE id = #{id}
+          AND status = 'IDLE'
+        """)
     int updateStatusIfIdle(
             @Param("id") Long id,
             @Param("status") String status
     );
 
-
     /**
      * 仅当设备处于指定状态时，才允许更新为目标状态
      */
     @Update("""
-    UPDATE equipment
-    SET status = #{newStatus}
-    WHERE id = #{id}
-      AND status = #{expectedStatus}
-    """)
+        UPDATE equipment
+        SET status = #{newStatus}
+        WHERE id = #{id}
+          AND status = #{expectedStatus}
+        """)
     int updateStatusIfCurrent(
             @Param("id") Long id,
             @Param("expectedStatus") String expectedStatus,
@@ -109,36 +108,57 @@ public interface EquipmentMapper {
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(Equipment equipment);
 
-    /**
-     * 修改设备
-     */
-    @Update("""
-        UPDATE equipment
-        SET
-            equipment_name = #{equipmentName},
-            equipment_type = #{equipmentType},
-            manufacturer = #{manufacturer},
-            model = #{model},
-            production_line_id = #{productionLineId},
-            status = #{status},
-            last_maintenance_at = #{lastMaintenanceAt}
-        WHERE id = #{id}
-        """)
-    int update(Equipment equipment);
-
 
     /**
-     * 检查设备是否被工序任务使用
+     * 查询设备关联的未完成工序任务数量
+     *
+     * PENDING：待执行
+     * READY：可执行
+     * IN_PROGRESS：执行中
+     * HOLD：暂停
      */
     @Select("""
-    SELECT COUNT(*)
-    FROM operation_task
-    WHERE equipment_id = #{equipmentId}
-    """)
+        SELECT COUNT(*)
+        FROM operation_task
+        WHERE equipment_id = #{equipmentId}
+          AND status IN (
+              'PENDING',
+              'READY',
+              'IN_PROGRESS',
+              'HOLD'
+          )
+        """)
+    int countUnfinishedTasksByEquipmentId(
+            @Param("equipmentId") Long equipmentId
+    );
+
+    /**
+     * 检查设备是否被工序任务使用（包含历史任务）
+     */
+    @Select("""
+        SELECT COUNT(*)
+        FROM operation_task
+        WHERE equipment_id = #{equipmentId}
+        """)
     int countByEquipmentId(
             @Param("equipmentId") Long equipmentId
     );
 
+    /**
+     * 完成设备维护：
+     * 1. 将 MAINTENANCE 状态恢复为 IDLE
+     * 2. 自动更新最近维护时间
+     *
+     * 只有设备仍处于维护状态时才能执行
+     */
+    @Update("""
+        UPDATE equipment
+        SET status = 'IDLE',
+            last_maintenance_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+          AND status = 'MAINTENANCE'
+        """)
+    int completeMaintenanceStatus(@Param("id") Long id);
 
     /**
      * 删除设备
@@ -148,5 +168,4 @@ public interface EquipmentMapper {
         WHERE id = #{id}
         """)
     int deleteById(@Param("id") Long id);
-
 }

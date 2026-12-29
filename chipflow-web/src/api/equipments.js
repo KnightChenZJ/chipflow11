@@ -26,20 +26,54 @@ export function createEquipmentApi(data) {
     })
 }
 
-// 修改设备
-export function updateEquipmentApi(id, data) {
-    return request({
-        url: `/equipments/${id}`,
-        method: 'put',
-        data
-    })
-}
 
 // 删除设备
 export function deleteEquipmentApi(id) {
     return request({
         url: `/equipments/${id}`,
         method: 'delete'
+    })
+}
+
+// 开始设备维护
+export function startMaintenanceApi(id, data) {
+    return request({
+        url: `/equipments/${id}/maintenance`,
+        method: 'post',
+        data
+    })
+}
+
+// 完成设备维护
+export function completeMaintenanceApi(id, data) {
+    return request({
+        url: `/equipments/${id}/maintenance/complete`,
+        method: 'post',
+        data
+    })
+}
+
+// 查询设备维护历史
+export function getMaintenanceRecordsApi(id) {
+    return request({
+        url: `/equipments/${id}/maintenance-records`,
+        method: 'get'
+    })
+}
+
+// 停用设备
+export function disableEquipmentApi(id) {
+    return request({
+        url: `/equipments/${id}/disable`,
+        method: 'post'
+    })
+}
+
+// 恢复设备
+export function restoreEquipmentApi(id) {
+    return request({
+        url: `/equipments/${id}/restore`,
+        method: 'post'
     })
 }
 

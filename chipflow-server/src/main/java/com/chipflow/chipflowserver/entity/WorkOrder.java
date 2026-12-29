@@ -29,6 +29,13 @@ public class WorkOrder {
     private Integer goodQty;
     private Integer defectQty;
 
+    /**
+     * 所属批次的超产良品数量之和
+     */
+    private Integer overproductionQty;
+
+
+
     private LocalDateTime plannedStartAt;
     private LocalDateTime plannedEndAt;
 

@@ -5,7 +5,7 @@
     <div class="page-header">
       <div>
         <h2>设备管理</h2>
-        <p>管理生产设备档案、设备状态及所属生产线</p>
+        <p>管理生产设备档案、设备状态、维护及停用恢复</p>
       </div>
       <el-button type="primary" :icon="Plus" @click="openCreateDialog">
         新增设备
@@ -57,6 +57,7 @@
             class="status-select"
         >
           <el-option label="闲置" value="IDLE" />
+          <el-option label="已分配" value="RESERVED" />
           <el-option label="运行中" value="RUNNING" />
           <el-option label="维护中" value="MAINTENANCE" />
           <el-option label="故障" value="FAULT" />
@@ -85,11 +86,7 @@
           style="width: 100%"
           empty-text="暂无设备数据"
       >
-        <el-table-column
-            prop="equipmentCode"
-            label="设备编号"
-            min-width="140"
-        >
+        <el-table-column prop="equipmentCode" label="设备编号" min-width="130">
           <template #default="{ row }">
             <span class="equipment-code">{{ row.equipmentCode }}</span>
           </template>
@@ -98,34 +95,30 @@
         <el-table-column
             prop="equipmentName"
             label="设备名称"
-            min-width="150"
+            min-width="140"
         />
 
         <el-table-column
             prop="equipmentType"
             label="设备类型"
-            min-width="120"
+            min-width="110"
         />
 
         <el-table-column
             prop="manufacturer"
             label="生产厂家"
-            min-width="140"
+            min-width="130"
         />
 
-        <el-table-column
-            prop="model"
-            label="设备型号"
-            min-width="120"
-        />
+        <el-table-column prop="model" label="设备型号" min-width="110" />
 
-        <el-table-column label="所属生产线" min-width="160">
+        <el-table-column label="所属生产线" min-width="150">
           <template #default="{ row }">
             {{ getProductionLineName(row.productionLineId) }}
           </template>
         </el-table-column>
 
-        <el-table-column label="设备状态" min-width="110">
+        <el-table-column label="设备状态" min-width="100">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status)" effect="light">
               {{ getStatusText(row.status) }}
@@ -133,25 +126,62 @@
           </template>
         </el-table-column>
 
-        <el-table-column label="最近维护时间" min-width="170">
+        <el-table-column label="最近维护时间" min-width="160">
           <template #default="{ row }">
             {{ formatDate(row.lastMaintenanceAt) }}
           </template>
         </el-table-column>
 
-        <el-table-column
-            label="操作"
-            fixed="right"
-            width="150"
-        >
+        <el-table-column label="操作" fixed="right" min-width="240">
           <template #default="{ row }">
             <div class="action-buttons">
               <el-button
+                  v-if="row.status === 'IDLE'"
+                  link
+                  type="warning"
+                  :disabled="operationLoadingId === row.id"
+                  @click="openMaintenanceDialog(row)"
+              >
+                维护
+              </el-button>
+
+              <el-button
+                  v-if="row.status === 'MAINTENANCE'"
+                  link
+                  type="success"
+                  :disabled="operationLoadingId === row.id"
+                  @click="openCompleteDialog(row)"
+              >
+                完成维护
+              </el-button>
+
+              <el-button
+                  v-if="row.status === 'MAINTENANCE'"
                   link
                   type="primary"
-                  @click="openEditDialog(row)"
+                  @click="openHistoryDialog(row)"
               >
-                编辑
+                维护历史
+              </el-button>
+
+              <el-button
+                  v-if="row.status === 'DISABLED'"
+                  link
+                  type="success"
+                  :disabled="operationLoadingId === row.id"
+                  @click="handleRestore(row)"
+              >
+                恢复使用
+              </el-button>
+
+              <el-button
+                  v-if="row.status === 'IDLE'"
+                  link
+                  type="danger"
+                  :disabled="operationLoadingId === row.id"
+                  @click="handleDisable(row)"
+              >
+                停用
               </el-button>
 
               <el-button
@@ -167,10 +197,10 @@
       </el-table>
     </div>
 
-    <!-- 新增 / 编辑设备弹窗 -->
+    <!-- 新增设备弹窗 -->
     <el-dialog
         v-model="dialogVisible"
-        :title="isEdit ? '编辑设备' : '新增设备'"
+        title="新增设备"
         width="600px"
         destroy-on-close
     >
@@ -184,7 +214,6 @@
           <el-input
               v-model="form.equipmentCode"
               placeholder="请输入设备编号"
-              :disabled="isEdit"
           />
         </el-form-item>
 
@@ -231,36 +260,10 @@
             />
           </el-select>
         </el-form-item>
-
-        <el-form-item label="设备状态">
-          <el-select
-              v-model="form.status"
-              style="width: 100%"
-          >
-            <el-option label="闲置" value="IDLE" />
-            <el-option label="已分配" value="RESERVED" disabled />
-            <el-option label="运行中" value="RUNNING" />
-            <el-option label="维护中" value="MAINTENANCE" />
-            <el-option label="故障" value="FAULT" />
-            <el-option label="停用" value="DISABLED" />
-          </el-select>
-        </el-form-item>
-
-        <el-form-item label="最近维护">
-          <el-date-picker
-              v-model="form.lastMaintenanceAt"
-              type="datetime"
-              placeholder="选择最近维护时间"
-              value-format="YYYY-MM-DDTHH:mm:ss"
-              style="width: 100%"
-          />
-        </el-form-item>
       </el-form>
 
       <template #footer>
-        <el-button @click="dialogVisible = false">
-          取消
-        </el-button>
+        <el-button @click="dialogVisible = false">取消</el-button>
         <el-button
             type="primary"
             :loading="submitting"
@@ -269,6 +272,176 @@
           保存
         </el-button>
       </template>
+    </el-dialog>
+
+    <!-- 开始维护弹窗 -->
+    <el-dialog
+        v-model="maintenanceDialogVisible"
+        title="发起设备维护"
+        width="560px"
+        destroy-on-close
+    >
+      <div class="dialog-equipment-info" v-if="selectedEquipment">
+        <span>{{ selectedEquipment.equipmentCode }}</span>
+        <strong>{{ selectedEquipment.equipmentName }}</strong>
+      </div>
+
+      <el-form label-width="100px">
+        <el-form-item label="维护类型">
+          <el-select
+              v-model="maintenanceForm.maintenanceType"
+              placeholder="请选择维护类型"
+              style="width: 100%"
+          >
+            <el-option label="日常保养" value="日常保养" />
+            <el-option label="预防性维护" value="预防性维护" />
+            <el-option label="故障检修" value="故障检修" />
+            <el-option label="其他维护" value="其他维护" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="维护原因">
+          <el-input
+              v-model="maintenanceForm.maintenanceReason"
+              type="textarea"
+              :rows="3"
+              maxlength="500"
+              show-word-limit
+              placeholder="请填写本次维护原因"
+          />
+        </el-form-item>
+
+        <el-form-item label="维护内容">
+          <el-input
+              v-model="maintenanceForm.maintenanceContent"
+              type="textarea"
+              :rows="4"
+              placeholder="请填写计划维护内容（选填）"
+          />
+        </el-form-item>
+      </el-form>
+
+      <template #footer>
+        <el-button @click="maintenanceDialogVisible = false">
+          取消
+        </el-button>
+        <el-button
+            type="warning"
+            :loading="submitting"
+            @click="handleStartMaintenance"
+        >
+          确认开始维护
+        </el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 完成维护弹窗 -->
+    <el-dialog
+        v-model="completeDialogVisible"
+        title="完成设备维护"
+        width="520px"
+        destroy-on-close
+    >
+      <div class="dialog-equipment-info" v-if="selectedEquipment">
+        <span>{{ selectedEquipment.equipmentCode }}</span>
+        <strong>{{ selectedEquipment.equipmentName }}</strong>
+      </div>
+
+      <el-form label-width="100px">
+        <el-form-item label="维护结果">
+          <el-input
+              v-model="completeForm.maintenanceResult"
+              type="textarea"
+              :rows="5"
+              maxlength="2000"
+              show-word-limit
+              placeholder="请填写维护结果，确认设备已具备恢复生产条件"
+          />
+        </el-form-item>
+      </el-form>
+
+      <template #footer>
+        <el-button @click="completeDialogVisible = false">
+          取消
+        </el-button>
+        <el-button
+            type="success"
+            :loading="submitting"
+            @click="handleCompleteMaintenance"
+        >
+          确认完成
+        </el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 维护历史弹窗 -->
+    <el-dialog
+        v-model="historyDialogVisible"
+        title="设备维护历史"
+        width="900px"
+        destroy-on-close
+    >
+      <div class="dialog-equipment-info" v-if="selectedEquipment">
+        <span>{{ selectedEquipment.equipmentCode }}</span>
+        <strong>{{ selectedEquipment.equipmentName }}</strong>
+      </div>
+
+      <el-table
+          v-loading="historyLoading"
+          :data="maintenanceRecords"
+          stripe
+          style="width: 100%"
+          empty-text="暂无维护记录"
+      >
+        <el-table-column prop="maintenanceType" label="维护类型" min-width="110" />
+
+        <el-table-column
+            prop="maintenanceReason"
+            label="维护原因"
+            min-width="160"
+            show-overflow-tooltip
+        />
+
+        <el-table-column
+            prop="maintenanceContent"
+            label="维护内容"
+            min-width="160"
+            show-overflow-tooltip
+        />
+
+        <el-table-column
+            prop="maintenanceResult"
+            label="维护结果"
+            min-width="160"
+            show-overflow-tooltip
+        />
+
+        <el-table-column label="维护人员ID" width="110">
+          <template #default="{ row }">
+            {{ row.maintenanceBy ?? '-' }}
+          </template>
+        </el-table-column>
+
+        <el-table-column label="开始时间" min-width="160">
+          <template #default="{ row }">
+            {{ formatDate(row.startedAt) }}
+          </template>
+        </el-table-column>
+
+        <el-table-column label="完成时间" min-width="160">
+          <template #default="{ row }">
+            {{ formatDate(row.completedAt) }}
+          </template>
+        </el-table-column>
+
+        <el-table-column label="状态" width="100">
+          <template #default="{ row }">
+            <el-tag :type="row.status === 'COMPLETED' ? 'success' : 'warning'">
+              {{ row.status === 'COMPLETED' ? '已完成' : '维护中' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+      </el-table>
     </el-dialog>
   </div>
 </template>
@@ -285,9 +458,13 @@ import {
 import {
   getEquipmentsApi,
   createEquipmentApi,
-  updateEquipmentApi,
   deleteEquipmentApi,
-  getActiveProductionLinesApi
+  getActiveProductionLinesApi,
+  startMaintenanceApi,
+  completeMaintenanceApi,
+  getMaintenanceRecordsApi,
+  disableEquipmentApi,
+  restoreEquipmentApi
 } from '@/api/equipments'
 
 // 数据
@@ -296,15 +473,31 @@ const productionLines = ref([])
 
 const loading = ref(false)
 const submitting = ref(false)
+const operationLoadingId = ref(null)
 
 const keyword = ref('')
 const statusFilter = ref('')
 
 const dialogVisible = ref(false)
-const isEdit = ref(false)
-const currentId = ref(null)
-
 const formRef = ref(null)
+
+const maintenanceDialogVisible = ref(false)
+const completeDialogVisible = ref(false)
+const historyDialogVisible = ref(false)
+
+const historyLoading = ref(false)
+const maintenanceRecords = ref([])
+const selectedEquipment = ref(null)
+
+const maintenanceForm = ref({
+  maintenanceType: '',
+  maintenanceReason: '',
+  maintenanceContent: ''
+})
+
+const completeForm = ref({
+  maintenanceResult: ''
+})
 
 const emptyForm = () => ({
   equipmentCode: '',
@@ -312,9 +505,7 @@ const emptyForm = () => ({
   equipmentType: '',
   manufacturer: '',
   model: '',
-  productionLineId: null,
-  status: 'IDLE',
-  lastMaintenanceAt: null
+  productionLineId: null
 })
 
 const form = ref(emptyForm())
@@ -341,7 +532,6 @@ const rules = {
 function extractData(response) {
   let result = response?.data ?? response
 
-  // 兼容部分项目使用 result 字段的情况
   if (result?.result !== undefined) {
     result = result.result
   }
@@ -448,34 +638,11 @@ function formatDate(value) {
 
 // 打开新增弹窗
 function openCreateDialog() {
-  isEdit.value = false
-  currentId.value = null
   form.value = emptyForm()
   dialogVisible.value = true
 }
 
-// 打开编辑弹窗
-function openEditDialog(row) {
-  isEdit.value = true
-  currentId.value = row.id
-
-  form.value = {
-    equipmentCode: row.equipmentCode || '',
-    equipmentName: row.equipmentName || '',
-    equipmentType: row.equipmentType || '',
-    manufacturer: row.manufacturer || '',
-    model: row.model || '',
-    productionLineId: row.productionLineId ?? null,
-    status: row.status || 'IDLE',
-    lastMaintenanceAt: row.lastMaintenanceAt
-        ? String(row.lastMaintenanceAt).replace(' ', 'T').substring(0, 19)
-        : null
-  }
-
-  dialogVisible.value = true
-}
-
-// 提交表单
+// 提交新增设备
 async function handleSubmit() {
   if (!formRef.value) return
 
@@ -488,30 +655,215 @@ async function handleSubmit() {
   submitting.value = true
 
   try {
+    // 新建设备不允许由前端指定状态或最近维护时间
     const data = {
-      ...form.value,
-      productionLineId: form.value.productionLineId || null,
-      lastMaintenanceAt: form.value.lastMaintenanceAt || null
+      equipmentCode: form.value.equipmentCode,
+      equipmentName: form.value.equipmentName,
+      equipmentType: form.value.equipmentType,
+      manufacturer: form.value.manufacturer,
+      model: form.value.model,
+      productionLineId: form.value.productionLineId || null
     }
 
-    if (isEdit.value) {
-      await updateEquipmentApi(currentId.value, data)
-      ElMessage.success('设备修改成功')
-    } else {
-      await createEquipmentApi(data)
-      ElMessage.success('设备新增成功')
-    }
+    await createEquipmentApi(data)
 
+    ElMessage.success('设备新增成功')
     dialogVisible.value = false
     await loadData()
 
   } catch (error) {
-    console.error('保存设备失败：', error)
+    console.error('新增设备失败：', error)
     ElMessage.error(
-        error.response?.data?.message || '设备保存失败'
+        error.response?.data?.message || '设备新增失败'
     )
   } finally {
     submitting.value = false
+  }
+}
+
+// 打开维护弹窗
+function openMaintenanceDialog(row) {
+  selectedEquipment.value = row
+
+  maintenanceForm.value = {
+    maintenanceType: '',
+    maintenanceReason: '',
+    maintenanceContent: ''
+  }
+
+  maintenanceDialogVisible.value = true
+}
+
+// 开始维护
+async function handleStartMaintenance() {
+  const data = maintenanceForm.value
+
+  if (!data.maintenanceType) {
+    ElMessage.warning('请选择维护类型')
+    return
+  }
+
+  if (!data.maintenanceReason.trim()) {
+    ElMessage.warning('请填写维护原因')
+    return
+  }
+
+  const equipment = selectedEquipment.value
+  if (!equipment) return
+
+  submitting.value = true
+  operationLoadingId.value = equipment.id
+
+  try {
+    await startMaintenanceApi(equipment.id, {
+      maintenanceType: data.maintenanceType,
+      maintenanceReason: data.maintenanceReason.trim(),
+      maintenanceContent: data.maintenanceContent.trim()
+    })
+
+    ElMessage.success('设备维护已开始')
+    maintenanceDialogVisible.value = false
+    await loadData()
+
+  } catch (error) {
+    console.error('发起设备维护失败：', error)
+    ElMessage.error(
+        error.response?.data?.message || '发起维护失败，请检查设备状态和未完成任务'
+    )
+  } finally {
+    submitting.value = false
+    operationLoadingId.value = null
+  }
+}
+
+// 打开完成维护弹窗
+function openCompleteDialog(row) {
+  selectedEquipment.value = row
+  completeForm.value = {
+    maintenanceResult: ''
+  }
+  completeDialogVisible.value = true
+}
+
+// 完成维护
+async function handleCompleteMaintenance() {
+  const result = completeForm.value.maintenanceResult.trim()
+
+  if (!result) {
+    ElMessage.warning('请填写维护结果')
+    return
+  }
+
+  const equipment = selectedEquipment.value
+  if (!equipment) return
+
+  submitting.value = true
+  operationLoadingId.value = equipment.id
+
+  try {
+    await completeMaintenanceApi(equipment.id, {
+      maintenanceResult: result
+    })
+
+    ElMessage.success('设备维护完成，已恢复闲置状态')
+    completeDialogVisible.value = false
+    await loadData()
+
+  } catch (error) {
+    console.error('完成设备维护失败：', error)
+    ElMessage.error(
+        error.response?.data?.message || '完成维护失败'
+    )
+  } finally {
+    submitting.value = false
+    operationLoadingId.value = null
+  }
+}
+
+// 查看维护历史
+async function openHistoryDialog(row) {
+  selectedEquipment.value = row
+  maintenanceRecords.value = []
+  historyDialogVisible.value = true
+  historyLoading.value = true
+
+  try {
+    const response = await getMaintenanceRecordsApi(row.id)
+    const data = extractData(response)
+
+    maintenanceRecords.value = Array.isArray(data) ? data : []
+
+  } catch (error) {
+    console.error('查询维护历史失败：', error)
+    ElMessage.error(
+        error.response?.data?.message || '查询维护历史失败'
+    )
+  } finally {
+    historyLoading.value = false
+  }
+}
+
+// 停用设备
+async function handleDisable(row) {
+  try {
+    await ElMessageBox.confirm(
+        `确定停用设备「${row.equipmentName}」吗？停用后该设备将不能参与生产任务分配。`,
+        '停用确认',
+        {
+          confirmButtonText: '确认停用',
+          cancelButtonText: '取消',
+          type: 'warning'
+        }
+    )
+
+    operationLoadingId.value = row.id
+
+    await disableEquipmentApi(row.id)
+
+    ElMessage.success('设备已停用')
+    await loadData()
+
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('停用设备失败：', error)
+      ElMessage.error(
+          error.response?.data?.message || '停用失败，请检查设备状态和未完成任务'
+      )
+    }
+  } finally {
+    operationLoadingId.value = null
+  }
+}
+
+// 恢复设备
+async function handleRestore(row) {
+  try {
+    await ElMessageBox.confirm(
+        `确定恢复设备「${row.equipmentName}」吗？恢复后设备将回到闲置状态。`,
+        '恢复确认',
+        {
+          confirmButtonText: '确认恢复',
+          cancelButtonText: '取消',
+          type: 'success'
+        }
+    )
+
+    operationLoadingId.value = row.id
+
+    await restoreEquipmentApi(row.id)
+
+    ElMessage.success('设备已恢复使用')
+    await loadData()
+
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('恢复设备失败：', error)
+      ElMessage.error(
+          error.response?.data?.message || '恢复设备失败'
+      )
+    }
+  } finally {
+    operationLoadingId.value = null
   }
 }
 
@@ -660,7 +1012,28 @@ onMounted(() => {
 .action-buttons {
   display: flex;
   align-items: center;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.dialog-equipment-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border-radius: 8px;
+}
+
+.dialog-equipment-info span {
+  color: #2563eb;
+  font-size: 13px;
+}
+
+.dialog-equipment-info strong {
+  color: #1e293b;
+  font-size: 14px;
 }
 
 @media (max-width: 900px) {
@@ -690,6 +1063,10 @@ onMounted(() => {
 
   .stat-card {
     padding: 14px;
+  }
+
+  .table-card {
+    padding: 12px;
   }
 }
 </style>
