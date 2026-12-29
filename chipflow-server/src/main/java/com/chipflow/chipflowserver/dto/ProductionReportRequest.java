@@ -2,9 +2,14 @@
 package com.chipflow.chipflowserver.dto;
 
 import lombok.Data;
+import java.util.List;
 
 @Data
 public class ProductionReportRequest {
+
+    /** 本次完成的芯片编码，结果由所在列表确定 */
+    private List<String> passChipCodes;
+    private List<String> failChipCodes;
 
     /**
      * 工序任务ID

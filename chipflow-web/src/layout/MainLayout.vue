@@ -15,10 +15,13 @@
         </router-view>
       </section>
     </main>
+
+    <AiAssistantWidget />
   </div>
 </template>
 
 <script setup>
 import Sidebar from './Sidebar.vue'
 import Topbar from './Topbar.vue'
+import AiAssistantWidget from '../components/AiAssistantWidget.vue'
 </script>

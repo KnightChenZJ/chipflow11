@@ -183,54 +183,21 @@
         <el-form
             ref="reportFormRef"
             :model="reportForm"
-            :rules="reportRules"
             label-width="110px"
         >
           <!-- 阶段报工 -->
           <template v-if="!reportForm.finished">
-            <el-form-item label="本次投入数量" prop="inputQty">
-              <el-input-number
-                  v-model="reportForm.inputQty"
-                  :min="0"
-                  :precision="0"
-                  :step="1"
-                  controls-position="right"
-                  style="width: 100%"
-              />
+            <el-form-item label="合格芯片编码">
+              <el-input v-model="reportForm.passText" type="textarea" :rows="4" placeholder="每行一个合格芯片编码" />
             </el-form-item>
-
-            <el-form-item label="本次完成数量" prop="completedQty">
-              <el-input-number
-                  v-model="reportForm.completedQty"
-                  :min="0"
-                  :precision="0"
-                  :step="1"
-                  controls-position="right"
-                  style="width: 100%"
-              />
+            <el-form-item label="不良芯片编码">
+              <el-input v-model="reportForm.failText" type="textarea" :rows="4" placeholder="每行一个不良芯片编码" />
             </el-form-item>
-
-            <el-form-item label="本次合格数量" prop="goodQty">
-              <el-input-number
-                  v-model="reportForm.goodQty"
-                  :min="0"
-                  :precision="0"
-                  :step="1"
-                  controls-position="right"
-                  style="width: 100%"
-              />
+            <el-form-item label="本次数量">
+              <span>投入 {{ passCodes.length + failCodes.length }}，合格 {{ passCodes.length }}，不良 {{ failCodes.length }}</span>
             </el-form-item>
-
-            <el-form-item label="本次不良数量" prop="defectQty">
-              <el-input-number
-                  v-model="reportForm.defectQty"
-                  :min="0"
-                  :precision="0"
-                  :step="1"
-                  controls-position="right"
-                  style="width: 100%"
-              />
-            </el-form-item>
+            <el-alert title="首道工序登记新编码，后续工序仅接受上一道工序合格的芯片。每次最多500颗。"
+                      type="info" :closable="false" show-icon />
 
             <el-form-item label="班次">
               <el-select
@@ -359,7 +326,7 @@
   </template>
 
   <script setup>
-  import { ref, onMounted } from 'vue'
+  import { computed, ref, onMounted } from 'vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { Refresh } from '@element-plus/icons-vue'
 
@@ -390,36 +357,22 @@
   const currentTask = ref(null)
 
   const reportForm = ref({
-    inputQty: 0,
-    completedQty: 0,
-    goodQty: 0,
-    defectQty: 0,
+    passText: '',
+    failText: '',
     shiftCode: '',
     remarks: '',
     finished: false
   })
+
+  const parseCodes = value => (value || '').split(/\r?\n/).map(code => code.trim()).filter(Boolean)
+  const passCodes = computed(() => parseCodes(reportForm.value.passText))
+  const failCodes = computed(() => parseCodes(reportForm.value.failText))
 
   // 报工历史
   const historyVisible = ref(false)
   const historyLoading = ref(false)
   const historyTask = ref(null)
   const historyRecords = ref([])
-
-  // 表单校验
-  const reportRules = {
-    inputQty: [
-      { required: true, message: '请输入投入数量', trigger: 'blur' }
-    ],
-    completedQty: [
-      { required: true, message: '请输入完成数量', trigger: 'blur' }
-    ],
-    goodQty: [
-      { required: true, message: '请输入合格数量', trigger: 'blur' }
-    ],
-    defectQty: [
-      { required: true, message: '请输入不良数量', trigger: 'blur' }
-    ]
-  }
 
   // 统一读取响应数据
   function getPayload(response) {
@@ -486,7 +439,8 @@
       PENDING: '待执行',
       READY: '待开工',
       IN_PROGRESS: '执行中',
-      COMPLETED: '已完成'
+      COMPLETED: '已完成',
+      SKIPPED: '已跳过'
     }
 
     return map[status] || status || '未知'
@@ -498,7 +452,8 @@
       PENDING: 'info',
       READY: 'success',
       IN_PROGRESS: 'warning',
-      COMPLETED: ''
+      COMPLETED: '',
+      SKIPPED: 'info'
     }
 
     return map[status] || 'info'
@@ -573,10 +528,8 @@
     currentTask.value = row
 
     reportForm.value = {
-      inputQty: 0,
-      completedQty: 0,
-      goodQty: 0,
-      defectQty: 0,
+      passText: '',
+      failText: '',
       shiftCode: '',
       remarks: '',
       finished
@@ -606,42 +559,20 @@
         ElMessage.success('工序完工成功')
 
       } else {
-        // 阶段报工：校验本次数量
-        await reportFormRef.value.validate()
-
-        const {
-          inputQty,
-          completedQty,
-          goodQty,
-          defectQty
-        } = reportForm.value
-
-        if (
-            inputQty < 0 ||
-            completedQty < 0 ||
-            goodQty < 0 ||
-            defectQty < 0
-        ) {
-          ElMessage.warning('生产数量不能为负数')
+        const codes = [...passCodes.value, ...failCodes.value]
+        if (!codes.length || codes.length > 500 || codes.some(code => code.length > 100)) {
+          ElMessage.warning('请输入1至500个编码，每个编码最多100个字符')
           return
         }
-
-        if (completedQty > inputQty) {
-          ElMessage.warning('完成数量不能超过本次投入数量')
-          return
-        }
-
-        if (goodQty + defectQty !== completedQty) {
-          ElMessage.warning('合格数量与不良数量之和必须等于完成数量')
+        if (new Set(codes.map(code => code.toLowerCase())).size !== codes.length) {
+          ElMessage.warning('合格和不良列表中存在重复编码')
           return
         }
 
         await submitProductionReportApi({
           operationTaskId: currentTask.value.id,
-          inputQty,
-          completedQty,
-          goodQty,
-          defectQty,
+          passChipCodes: passCodes.value,
+          failChipCodes: failCodes.value,
           shiftCode: reportForm.value.shiftCode,
           remarks: reportForm.value.remarks
         })

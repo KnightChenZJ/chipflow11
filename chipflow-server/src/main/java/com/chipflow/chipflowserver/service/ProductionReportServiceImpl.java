@@ -13,6 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -28,6 +31,7 @@ public class ProductionReportServiceImpl
     private final WorkOrderMapper workOrderMapper;
     private final ProcessStepMapper processStepMapper;
     private final ProductionRoundTaskService productionRoundTaskService;
+    private final ChipMapper chipMapper;
 
     /**
      * 开始执行工序任务
@@ -133,17 +137,25 @@ public class ProductionReportServiceImpl
             }
         }
 
-        int inputQty = request.getInputQty() == null
-                ? 0 : request.getInputQty();
-
-        int completedQty = request.getCompletedQty() == null
-                ? 0 : request.getCompletedQty();
-
-        int goodQty = request.getGoodQty() == null
-                ? 0 : request.getGoodQty();
-
-        int defectQty = request.getDefectQty() == null
-                ? 0 : request.getDefectQty();
+        List<String> passCodes = normalizeCodes(request.getPassChipCodes());
+        List<String> failCodes = normalizeCodes(request.getFailChipCodes());
+        int goodQty = passCodes.size();
+        int defectQty = failCodes.size();
+        int inputQty = goodQty + defectQty;
+        int completedQty = inputQty;
+        if (inputQty > 500) {
+            throw new IllegalArgumentException("每次最多报工500颗芯片");
+        }
+        var uniqueCodes = new HashSet<String>();
+        for (String code : concatCodes(passCodes, failCodes)) {
+            if (!uniqueCodes.add(code.toLowerCase(Locale.ROOT))) {
+                throw new IllegalArgumentException("本次报工存在重复芯片编码：" + code);
+            }
+        }
+        if (chipMapper.countTaskProcesses(taskId) != safe(task.getCompletedQty())
+                || safe(task.getInputQty()) != safe(task.getCompletedQty())) {
+            throw new IllegalArgumentException("该任务已有缺少单颗编码的历史报工，需先核对历史数据");
+        }
 
         // 数量合法性检查
         if (inputQty <= 0) {
@@ -241,6 +253,72 @@ public class ProductionReportServiceImpl
         if (productionReportMapper.insert(report) != 1) {
             throw new IllegalStateException("生产报工记录保存失败");
         }
+
+        boolean lastStep = operationTaskMapper.findNextPendingTaskForUpdate(
+                task.getLotId(), task.getRoundId(), task.getSequenceNo()) == null;
+        saveChipResults(passCodes, "PASS", task, previousTask, report, operatorId, lastStep);
+        saveChipResults(failCodes, "FAIL", task, previousTask, report, operatorId, lastStep);
+
+        if (previousTask == null) {
+            if (productionLotMapper.addInputQuantity(task.getLotId(), inputQty) != 1) {
+                throw new IllegalStateException("批次投入数量更新失败");
+            }
+            ProductionRound round = context.round;
+            round.setInputQty(safe(round.getInputQty()) + inputQty);
+            if (productionRoundMapper.updateQuantities(round) != 1) {
+                throw new IllegalStateException("轮次投入数量更新失败");
+            }
+            if (chipMapper.countByLot(task.getLotId()) > safe(context.lot.getInputQty()) + inputQty) {
+                throw new IllegalArgumentException("芯片档案数量超过批次实际投入数量");
+            }
+        }
+    }
+
+    private List<String> normalizeCodes(List<String> codes) {
+        if (codes == null) return List.of();
+        List<String> result = new ArrayList<>();
+        for (String raw : codes) {
+            if (raw == null || raw.trim().isEmpty() || raw.trim().length() > 100) {
+                throw new IllegalArgumentException("芯片编码不能为空且不能超过100个字符");
+            }
+            result.add(raw.trim());
+        }
+        return result;
+    }
+
+    private List<String> concatCodes(List<String> first, List<String> second) {
+        List<String> all = new ArrayList<>(first);
+        all.addAll(second);
+        return all;
+    }
+
+    private void saveChipResults(List<String> codes, String result, OperationTask task,
+            OperationTask previous, ProductionReport report, Long operatorId, boolean lastStep) {
+        for (String code : codes) {
+            Chip chip = chipMapper.findByCode(code);
+            if (chip == null) {
+                if (previous != null) {
+                    throw new IllegalArgumentException("芯片未经过上一道工序：" + code);
+                }
+                chipMapper.insert(code, task.getLotId());
+                chip = chipMapper.findByCode(code);
+            }
+            if (!task.getLotId().equals(chip.getLotId())) {
+                throw new IllegalArgumentException("芯片不属于当前批次：" + code);
+            }
+            if (chipMapper.hasProcess(chip.getId(), task.getId()) != 0
+                    || (previous == null && chipMapper.countProcesses(chip.getId()) != 0)) {
+                throw new IllegalArgumentException("芯片已报工，不能重复投入：" + code);
+            }
+            if (previous != null && chipMapper.hasPass(chip.getId(), previous.getId()) == 0) {
+                throw new IllegalArgumentException("芯片未在上一道工序合格：" + code);
+            }
+            chipMapper.insertProcess(chip.getId(), task.getId(), report.getId(),
+                    task.getProcessStepId(), task.getEquipmentId(), operatorId, result,
+                    task.getActualStartAt(), report.getRemarks());
+            String status = "FAIL".equals(result) ? "FAILED" : lastStep ? "COMPLETED" : "IN_PROGRESS";
+            chipMapper.updateProgress(chip.getId(), status, task.getProcessStepId());
+        }
     }
 
     /**
@@ -314,6 +392,10 @@ public class ProductionReportServiceImpl
             );
         }
 
+        if (completedQty != inputQty || chipMapper.countTaskProcesses(taskId) != completedQty) {
+            throw new IllegalArgumentException("请完成全部投入芯片的单颗结果登记后再确认完工");
+        }
+
         if (goodQty + defectQty != completedQty) {
             throw new IllegalArgumentException(
                     "累计合格数量与不良数量之和必须等于累计完成数量"
@@ -328,11 +410,6 @@ public class ProductionReportServiceImpl
                         task.getSequenceNo()
                 );
 
-        if (nextTask != null && goodQty <= 0) {
-            throw new IllegalArgumentException(
-                    "当前工序合格产出为0，无法向下一道工序投入"
-            );
-        }
 
         // 锁定设备
         Equipment equipment =
@@ -362,6 +439,12 @@ public class ProductionReportServiceImpl
 
         // 如果存在下一道工序，更新计划数量并放行
         if (nextTask != null) {
+
+            if (goodQty == 0) {
+                operationTaskMapper.skipRemaining(task.getLotId(), task.getRoundId(), task.getSequenceNo());
+                completeRoundAndUpdateLot(context);
+                return;
+            }
 
             if (!"PENDING".equals(nextTask.getStatus())) {
                 throw new IllegalStateException(
@@ -433,6 +516,7 @@ public class ProductionReportServiceImpl
         int roundInputQty = safe(firstTask.getInputQty());
         int roundCompletedQty = safe(lastTask.getCompletedQty());
         int roundGoodQty = safe(lastTask.getGoodQty());
+        int accountedInputQty = safe(round.getInputQty());
 
         int roundDefectQty = 0;
 
@@ -455,7 +539,7 @@ public class ProductionReportServiceImpl
         }
 
         // 累加批次实际生产数量
-        lot.setInputQty(safe(lot.getInputQty()) + roundInputQty);
+        lot.setInputQty(safe(lot.getInputQty()) + roundInputQty - accountedInputQty);
         lot.setCompletedQty(safe(lot.getCompletedQty()) + roundCompletedQty);
         lot.setGoodQty(safe(lot.getGoodQty()) + roundGoodQty);
         lot.setDefectQty(safe(lot.getDefectQty()) + roundDefectQty);

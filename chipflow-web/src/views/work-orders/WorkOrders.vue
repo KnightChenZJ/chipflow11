@@ -103,12 +103,6 @@
           </template>
         </el-table-column>
 
-        <el-table-column label="已完成" width="90" align="right">
-          <template #default="{ row }">
-            {{ row.completedQty ?? 0 }}
-          </template>
-        </el-table-column>
-
         <!-- 良品数量 -->
         <el-table-column label="良品数量" width="100" align="right">
           <template #default="{ row }">
@@ -120,20 +114,6 @@
         <el-table-column label="不良数量" width="100" align="right">
           <template #default="{ row }">
             {{ row.defectQty ?? 0 }}
-          </template>
-        </el-table-column>
-
-        <!-- 超产良品 -->
-        <el-table-column label="超产良品" width="100" align="right">
-          <template #default="{ row }">
-            <el-tag
-                v-if="Number(row.overproductionQty || 0) > 0"
-                type="success"
-                effect="light"
-            >
-              +{{ row.overproductionQty }}
-            </el-tag>
-            <span v-else>0</span>
           </template>
         </el-table-column>
 

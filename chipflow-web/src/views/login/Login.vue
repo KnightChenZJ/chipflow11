@@ -70,7 +70,13 @@
             />
           </el-form-item>
 
-          <div class="form-hint">请使用管理员分配的账号登录</div>
+          <div class="role-quick-login">
+            <label class="form-label">角色选择</label>
+            <el-select v-model="selectedRole" size="small" placeholder="请选择角色" class="role-select">
+              <el-option v-for="role in roles" :key="role.code" :label="role.label" :value="role.code" />
+            </el-select>
+          </div>
+          <div class="form-hint">请使用管理员分配的账号手动登录</div>
 
           <el-button
             class="login-button"
@@ -102,6 +108,14 @@ const userStore = useUserStore()
 
 const loginFormRef = ref(null)
 const loading = ref(false)
+const selectedRole = ref('')
+const roles = [
+  { code: 'ADMIN', label: '系统管理员' },
+  { code: 'ENGINEER', label: '工程师' },
+  { code: 'PRODUCTION', label: '生产人员' },
+  { code: 'QUALITY', label: '质量人员' },
+  { code: 'EQUIPMENT', label: '设备人员' }
+]
 
 const loginForm = reactive({
   username: '',
@@ -126,11 +140,12 @@ const handleLogin = async () => {
 
     await userStore.login({
       username: loginForm.username,
-      password: loginForm.password
+      password: loginForm.password,
+      roleCode: selectedRole.value
     })
 
     ElMessage.success('登录成功')
-    router.push('/dashboard')
+    router.push(userStore.defaultHomePath)
   } catch (error) {
     if (error !== false) {
       ElMessage.error(
@@ -416,4 +431,9 @@ const handleLogin = async () => {
     padding: 28px 22px 22px;
   }
 }
+
+.role-quick-login { margin-bottom: 12px; }
+.role-select { width: 100%; }
+.role-select :deep(.el-select__wrapper) { min-height: 34px; border-radius: 9px !important; }
+
 </style>
