@@ -8,6 +8,7 @@ import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import App from './App.vue'
 import router from './router'
 import './style.css'
+import { initGlassSpotlight } from './utils/motion'
 
 const app = createApp(App)
 
@@ -20,3 +21,4 @@ app.use(ElementPlus)
 app.use(router)
 
 app.mount('#app')
+initGlassSpotlight()
