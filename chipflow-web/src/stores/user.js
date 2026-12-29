@@ -15,7 +15,23 @@ export const useUserStore = defineStore('user', {
     getters: {
         isLoggedIn: state => !!state.userInfo,
         username: state => state.userInfo?.username || '',
-        realName: state => state.userInfo?.realName || '用户'
+        realName: state => state.userInfo?.realName || '用户',
+        roleCodes: state => state.userInfo?.roleCodes || [],
+        hasAnyRole: state => (roles = []) => {
+            if (!roles || roles.length === 0) return true
+            const userRoles = state.userInfo?.roleCodes || []
+            if (userRoles.includes('ADMIN')) return true
+            return roles.some(role => userRoles.includes(role))
+        },
+        defaultHomePath: state => {
+            const userRoles = state.userInfo?.roleCodes || []
+            if (userRoles.includes('ADMIN')) return '/dashboard'
+            if (userRoles.includes('ENGINEER')) return '/products'
+            if (userRoles.includes('PRODUCTION')) return '/production-lots'
+            if (userRoles.includes('QUALITY')) return '/chips'
+            if (userRoles.includes('EQUIPMENT')) return '/equipments'
+            return '/dashboard'
+        }
     },
 
     actions: {

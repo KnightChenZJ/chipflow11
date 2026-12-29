@@ -273,6 +273,14 @@
 
         <el-form-item label="用户角色" prop="roleCodes">
           <el-checkbox-group v-model="createForm.roleCodes">
+            <el-checkbox value="ADMIN">
+              系统管理员
+            </el-checkbox>
+
+            <el-checkbox value="ENGINEER">
+              工程师
+            </el-checkbox>
+
             <el-checkbox value="PRODUCTION">
               生产人员
             </el-checkbox>
@@ -281,8 +289,8 @@
               质量人员
             </el-checkbox>
 
-            <el-checkbox value="ADMIN">
-              系统管理员
+            <el-checkbox value="EQUIPMENT">
+              设备人员
             </el-checkbox>
           </el-checkbox-group>
         </el-form-item>

@@ -58,6 +58,14 @@ public class AuthController {
                     .body(ApiResponse.error("用户名或密码错误，或账号已停用"));
         }
 
+        if (request.getRoleCode() != null && !request.getRoleCode().isBlank()) {
+            if (user.getRoleCodes() == null || !user.getRoleCodes().contains(request.getRoleCode())) {
+                return ResponseEntity
+                        .status(HttpStatus.FORBIDDEN)
+                        .body(ApiResponse.error("该账号没有所选角色的登录权限"));
+            }
+        }
+
         // 创建 Session
         HttpSession session = httpRequest.getSession(true);
 

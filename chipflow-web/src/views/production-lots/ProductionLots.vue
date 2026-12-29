@@ -91,8 +91,6 @@
 
         <el-table-column prop="inputQty" label="投入数量" min-width="100" />
 
-        <el-table-column prop="completedQty" label="完成数量" min-width="100" />
-
         <el-table-column prop="goodQty" label="良品数量" min-width="100" />
 
         <el-table-column label="超产情况" min-width="130">

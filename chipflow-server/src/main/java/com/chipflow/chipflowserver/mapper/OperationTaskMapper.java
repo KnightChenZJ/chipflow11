@@ -83,12 +83,20 @@ public interface OperationTaskMapper {
         FROM operation_task
         WHERE lot_id = #{lotId}
           AND round_id = #{roundId}
-          AND status != 'COMPLETED'
+          AND status NOT IN ('COMPLETED', 'SKIPPED')
         """)
     int countUncompletedByLotIdAndRoundId(
             @Param("lotId") Long lotId,
             @Param("roundId") Long roundId
     );
+
+    @Update("""
+        UPDATE operation_task SET status = 'SKIPPED', planned_qty = 0, actual_end_at = NOW()
+        WHERE lot_id = #{lotId} AND round_id = #{roundId}
+          AND sequence_no > #{sequenceNo} AND status = 'PENDING'
+        """)
+    int skipRemaining(@Param("lotId") Long lotId, @Param("roundId") Long roundId,
+                      @Param("sequenceNo") Integer sequenceNo);
 
 
     /**

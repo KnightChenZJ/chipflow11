@@ -15,44 +15,54 @@ const routes = [
         children: [
             {
                 path: 'dashboard',
-                component: () => import('../views/dashboard/Dashboard.vue')
+                component: () => import('../views/dashboard/Dashboard.vue'),
+                meta: { roles: ['ADMIN'] }
             },
             {
                 path: 'products',
-                component: () => import('../views/products/Products.vue')
+                component: () => import('../views/products/Products.vue'),
+                meta: { roles: ['ADMIN', 'ENGINEER'] }
             },
             {
                 path: 'process-routes',
-                component: () => import('../views/process-routes/ProcessRoutes.vue')
+                component: () => import('../views/process-routes/ProcessRoutes.vue'),
+                meta: { roles: ['ADMIN', 'ENGINEER'] }
             },
             {
                 path: 'work-orders',
-                component: () => import('../views/work-orders/WorkOrders.vue')
+                component: () => import('../views/work-orders/WorkOrders.vue'),
+                meta: { roles: ['ADMIN'] }
             },
             {
                 path: 'production-lots',
-                component: () => import('../views/production-lots/ProductionLots.vue')
+                component: () => import('../views/production-lots/ProductionLots.vue'),
+                meta: { roles: ['ADMIN', 'PRODUCTION'] }
             },
             {
                 path: 'equipments',
-                component: () => import('../views/equipments/Equipments.vue')
+                component: () => import('../views/equipments/Equipments.vue'),
+                meta: { roles: ['ADMIN', 'EQUIPMENT'] }
             },
 
             {
                 path: 'operation-tasks',
-                component: () => import('../views/operation-tasks/OperationTasks.vue')
+                component: () => import('../views/operation-tasks/OperationTasks.vue'),
+                meta: { roles: ['ADMIN', 'PRODUCTION'] }
             },
             {
                 path: 'production-reports',
-                component: () => import('../views/production-reports/ProductionReports.vue')
+                component: () => import('../views/production-reports/ProductionReports.vue'),
+                meta: { roles: ['ADMIN', 'PRODUCTION'] }
             },
             {
                 path: 'chips',
-                component: () => import('../views/chips/Chips.vue')
+                component: () => import('../views/chips/Chips.vue'),
+                meta: { roles: ['ADMIN', 'QUALITY'] }
             },
             {
                 path: 'users',
-                component: () => import('../views/users/Users.vue')
+                component: () => import('../views/users/Users.vue'),
+                meta: { roles: ['ADMIN'] }
             }
         ]
     }
@@ -80,7 +90,7 @@ router.beforeEach(async (to) => {
         }
 
         if (userStore.isLoggedIn) {
-            return '/dashboard'
+            return userStore.defaultHomePath
         }
 
         return true
@@ -97,6 +107,14 @@ router.beforeEach(async (to) => {
 
     if (!userStore.isLoggedIn) {
         return '/login'
+    }
+
+    if (to.path === '/') {
+        return userStore.defaultHomePath
+    }
+
+    if (to.meta?.roles && !userStore.hasAnyRole(to.meta.roles)) {
+        return userStore.defaultHomePath
     }
 
     return true

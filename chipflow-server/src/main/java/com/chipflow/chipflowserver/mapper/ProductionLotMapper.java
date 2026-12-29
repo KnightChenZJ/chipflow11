@@ -9,6 +9,9 @@ import java.util.List;
 @Mapper
 public interface ProductionLotMapper {
 
+    @Update("UPDATE production_lot SET input_qty = input_qty + #{qty} WHERE id = #{id} AND status = 'IN_PROGRESS'")
+    int addInputQuantity(@Param("id") Long id, @Param("qty") int qty);
+
     /**
      * 统计工单下的生产批次数量
      */
