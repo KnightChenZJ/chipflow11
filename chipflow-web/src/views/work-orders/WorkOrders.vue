@@ -109,6 +109,34 @@
           </template>
         </el-table-column>
 
+        <!-- 良品数量 -->
+        <el-table-column label="良品数量" width="100" align="right">
+          <template #default="{ row }">
+            {{ row.goodQty ?? 0 }}
+          </template>
+        </el-table-column>
+
+        <!-- 不良数量 -->
+        <el-table-column label="不良数量" width="100" align="right">
+          <template #default="{ row }">
+            {{ row.defectQty ?? 0 }}
+          </template>
+        </el-table-column>
+
+        <!-- 超产良品 -->
+        <el-table-column label="超产良品" width="100" align="right">
+          <template #default="{ row }">
+            <el-tag
+                v-if="Number(row.overproductionQty || 0) > 0"
+                type="success"
+                effect="light"
+            >
+              +{{ row.overproductionQty }}
+            </el-tag>
+            <span v-else>0</span>
+          </template>
+        </el-table-column>
+
         <el-table-column label="计划开始时间" min-width="165">
           <template #default="{ row }">
             {{ formatDate(row.plannedStartAt) }}
@@ -347,6 +375,18 @@
             <strong>{{ detail.goodQty ?? 0 }}</strong>
           </div>
           <div class="detail-item">
+            <span>累计超产良品</span>
+            <strong>
+              <el-tag
+                  v-if="Number(detail.overproductionQty || 0) > 0"
+                  type="success"
+              >
+                +{{ detail.overproductionQty }}
+              </el-tag>
+              <span v-else>0</span>
+            </strong>
+          </div>
+          <div class="detail-item">
             <span>不合格数量</span>
             <strong>{{ detail.defectQty ?? 0 }}</strong>
           </div>
@@ -368,9 +408,82 @@
           </div>
         </div>
 
+
         <el-divider />
+
+        <!-- 生产批次明细 -->
+        <div class="description-title">生产批次明细</div>
+
+        <el-table
+            :data="productionLots"
+            stripe
+            border
+            size="small"
+            style="width: 100%"
+            empty-text="该工单暂无生产批次"
+        >
+          <el-table-column
+              prop="lotCode"
+              label="批次编号"
+              min-width="145"
+          />
+
+          <el-table-column
+              label="计划数量"
+              width="90"
+              align="right"
+          >
+            <template #default="{ row }">
+              {{ row.plannedQty ?? 0 }}
+            </template>
+          </el-table-column>
+
+          <el-table-column
+              label="实际良品"
+              width="90"
+              align="right"
+          >
+            <template #default="{ row }">
+              {{ row.goodQty ?? 0 }}
+            </template>
+          </el-table-column>
+
+          <el-table-column
+              label="超产数量"
+              width="90"
+              align="right"
+          >
+            <template #default="{ row }">
+              <el-tag
+                  v-if="Math.max(0, Number(row.goodQty || 0) - Number(row.plannedQty || 0)) > 0"
+                  type="success"
+                  effect="light"
+              >
+                +{{ Math.max(0, Number(row.goodQty || 0) - Number(row.plannedQty || 0)) }}
+              </el-tag>
+              <span v-else>0</span>
+            </template>
+          </el-table-column>
+
+          <el-table-column
+              label="批次状态"
+              width="100"
+              align="center"
+          >
+            <template #default="{ row }">
+              <el-tag :type="statusType(row.status)" effect="light">
+                {{ statusText(row.status) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+        </el-table>
+
+        <el-divider />
+
+        <!-- 工单描述 -->
         <div class="description-title">工单描述</div>
         <p class="detail-description">{{ detail.description || '暂无描述' }}</p>
+
       </div>
     </el-drawer>
   </div>
@@ -406,6 +519,8 @@ const editing = ref(false)
 const editingId = ref(null)
 const formRef = ref(null)
 const detail = ref(null)
+// 当前工单所属的生产批次
+const productionLots = ref([])
 
 const emptyForm = () => ({
   productId: null,
@@ -626,10 +741,18 @@ async function cancelOrder(row) {
   }
 }
 
-// 查看详情
+// 查看详情，同时加载工单所属批次
 async function openDetail(row) {
   try {
-    detail.value = await getData(`/work-orders/${row.id}`)
+    const [orderData, lotData] = await Promise.all([
+      getData(`/work-orders/${row.id}`),
+      getData(`/production-lots/work-order/${row.id}`),
+      loadOrders()
+    ])
+
+    detail.value = orderData
+    productionLots.value = Array.isArray(lotData) ? lotData : []
+
     detailVisible.value = true
   } catch (error) {
     ElMessage.error(error.message || '工单详情加载失败')

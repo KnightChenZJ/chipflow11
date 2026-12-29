@@ -81,6 +81,74 @@ public interface SysUserMapper {
 
 
     /**
+     * 分页查询用户
+     */
+    @Select("""
+    <script>
+    SELECT
+        u.id,
+        u.username,
+        u.real_name AS realName,
+        u.phone,
+        u.email,
+        u.status,
+        u.created_at AS createdAt
+    FROM sys_user u
+    WHERE 1 = 1
+
+    <if test="keyword != null and keyword != ''">
+        AND (
+            u.username LIKE CONCAT('%', #{keyword}, '%')
+            OR u.real_name LIKE CONCAT('%', #{keyword}, '%')
+            OR u.phone LIKE CONCAT('%', #{keyword}, '%')
+        )
+    </if>
+
+    <if test="status != null">
+        AND u.status = #{status}
+    </if>
+
+    ORDER BY u.id ASC
+    LIMIT #{offset}, #{pageSize}
+    </script>
+    """)
+    List<com.chipflow.chipflowserver.vo.UserVO> findUserPage(
+            @Param("keyword") String keyword,
+            @Param("status") Integer status,
+            @Param("offset") Integer offset,
+            @Param("pageSize") Integer pageSize
+    );
+
+
+    /**
+     * 统计符合条件的用户数量
+     */
+    @Select("""
+    <script>
+    SELECT COUNT(*)
+    FROM sys_user
+    WHERE 1 = 1
+
+    <if test="keyword != null and keyword != ''">
+        AND (
+            username LIKE CONCAT('%', #{keyword}, '%')
+            OR real_name LIKE CONCAT('%', #{keyword}, '%')
+            OR phone LIKE CONCAT('%', #{keyword}, '%')
+        )
+    </if>
+
+    <if test="status != null">
+        AND status = #{status}
+    </if>
+    </script>
+    """)
+    long countUserPage(
+            @Param("keyword") String keyword,
+            @Param("status") Integer status
+    );
+
+
+    /**
      * 初始化系统角色
      */
     @Insert("""
@@ -113,17 +181,20 @@ public interface SysUserMapper {
             username,
             password,
             real_name,
+            phone,
+            email,
             status
         ) VALUES (
             #{username},
             #{password},
             #{realName},
+            #{phone},
+            #{email},
             1
         )
         """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(SysUser user);
-
 
     /**
      * 绑定用户角色
@@ -141,4 +212,62 @@ public interface SysUserMapper {
             @Param("userId") Long userId,
             @Param("roleId") Long roleId
     );
+
+
+    /**
+     * 修改用户账号状态
+     */
+    @Update("""
+        UPDATE sys_user
+        SET status = #{status},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{userId}
+        """)
+    int updateUserStatus(
+            @Param("userId") Long userId,
+            @Param("status") Integer status
+    );
+
+
+    /**
+     * 判断用户是否拥有管理员角色
+     */
+    @Select("""
+        SELECT COUNT(*)
+        FROM sys_user_role ur
+        JOIN sys_role r ON ur.role_id = r.id
+        WHERE ur.user_id = #{userId}
+          AND r.role_code = 'ADMIN'
+        """)
+    int countAdminRoleByUserId(@Param("userId") Long userId);
+
+
+    /**
+     * 统计启用状态的管理员数量
+     */
+    @Select("""
+        SELECT COUNT(DISTINCT u.id)
+        FROM sys_user u
+        JOIN sys_user_role ur ON u.id = ur.user_id
+        JOIN sys_role r ON ur.role_id = r.id
+        WHERE u.status = 1
+          AND r.role_code = 'ADMIN'
+        """)
+    int countEnabledAdmins();
+
+
+    /**
+     * 锁定 ADMIN 角色记录
+     *
+     * 必须在事务中调用。
+     * 用于串行化管理员账号禁用操作。
+     */
+    @Select("""
+        SELECT id
+        FROM sys_role
+        WHERE role_code = 'ADMIN'
+        FOR UPDATE
+        """)
+    Long lockAdminRole();
+
 }

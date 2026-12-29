@@ -95,6 +95,34 @@
 
         <el-table-column prop="goodQty" label="良品数量" min-width="100" />
 
+        <el-table-column label="超产情况" min-width="130">
+          <template #default="{ row }">
+            <el-tag
+                v-if="getOverproductionQty(row) > 0"
+                type="warning"
+                effect="light"
+            >
+              超产 +{{ getOverproductionQty(row) }}
+            </el-tag>
+
+            <el-tag
+                v-else-if="Number(row.goodQty ?? 0) === Number(row.plannedQty ?? 0)"
+                type="success"
+                effect="light"
+            >
+              已达标
+            </el-tag>
+
+            <el-tag
+                v-else
+                type="info"
+                effect="light"
+            >
+              未达标
+            </el-tag>
+          </template>
+        </el-table-column>
+
         <el-table-column prop="defectQty" label="不良品数量" min-width="110" />
 
         <el-table-column label="批次状态" min-width="110">
@@ -325,6 +353,21 @@
               <strong>{{ currentLot.goodQty ?? 0 }}</strong>
             </div>
             <div class="detail-item">
+              <span>超产数量</span>
+              <strong>
+                <el-tag
+                    v-if="getOverproductionQty(currentLot) > 0"
+                    type="warning"
+                >
+                  超产 +{{ getOverproductionQty(currentLot) }}
+                </el-tag>
+                <el-tag v-else type="info">
+                  {{ getOverproductionQty(currentLot) }}
+                </el-tag>
+              </strong>
+            </div>
+
+            <div class="detail-item">
               <span>不良品数量</span>
               <strong>{{ currentLot.defectQty ?? 0 }}</strong>
             </div>
@@ -503,6 +546,14 @@ const filteredLots = computed(() => {
     return matchesKeyword && matchesStatus
   })
 })
+
+// 计算批次超产数量
+function getOverproductionQty(lot) {
+  const goodQty = Number(lot?.goodQty ?? 0)
+  const plannedQty = Number(lot?.plannedQty ?? 0)
+
+  return Math.max(0, goodQty - plannedQty)
+}
 
 // 状态统计
 function countByStatus(status) {

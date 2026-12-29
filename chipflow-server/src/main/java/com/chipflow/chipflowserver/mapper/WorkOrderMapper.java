@@ -19,7 +19,12 @@ public interface WorkOrderMapper {
             rv.route_id AS route_id,
             r.route_name AS route_name,
             rv.version_no AS version_no,
-            pl.line_name AS production_line_name
+            pl.line_name AS production_line_name,
+            COALESCE((
+                SELECT SUM(GREATEST(0, lot.good_qty - lot.planned_qty))
+                FROM production_lot lot
+                WHERE lot.work_order_id = w.id
+            ), 0) AS overproduction_qty
         FROM work_order w
         LEFT JOIN product p ON w.product_id = p.id
         LEFT JOIN process_route_version rv ON w.route_version_id = rv.id
@@ -39,7 +44,12 @@ public interface WorkOrderMapper {
             rv.route_id AS route_id,
             r.route_name AS route_name,
             rv.version_no AS version_no,
-            pl.line_name AS production_line_name
+            pl.line_name AS production_line_name,
+            COALESCE((
+                SELECT SUM(GREATEST(0, lot.good_qty - lot.planned_qty))
+                FROM production_lot lot
+                WHERE lot.work_order_id = w.id
+            ), 0) AS overproduction_qty
         FROM work_order w
         LEFT JOIN product p ON w.product_id = p.id
         LEFT JOIN process_route_version rv ON w.route_version_id = rv.id
@@ -64,11 +74,11 @@ public interface WorkOrderMapper {
      * 检查生产线是否存在
      */
     @Select("""
-    SELECT COUNT(*)
-    FROM production_line
-    WHERE id = #{id}
-      AND status = 1
-    """)
+        SELECT COUNT(*)
+        FROM production_line
+        WHERE id = #{id}
+          AND status = 1
+        """)
     int countActiveProductionLineById(@Param("id") Long id);
 
     /**
@@ -144,10 +154,77 @@ public interface WorkOrderMapper {
      * 查询并锁定工单，防止并发创建批次时超额分配
      */
     @Select("""
-    SELECT *
-    FROM work_order
-    WHERE id = #{id}
-    FOR UPDATE
-    """)
+        SELECT *
+        FROM work_order
+        WHERE id = #{id}
+        FOR UPDATE
+        """)
     WorkOrder findByIdForUpdate(@Param("id") Long id);
+
+    /**
+     * 根据所属批次重新汇总工单生产数量
+     *
+     * 工单只有在计划数量全部分配，
+     * 并且所有批次均已完成时，才自动完工。
+     */
+    @Update("""
+        UPDATE work_order
+        SET
+            input_qty = (
+                SELECT COALESCE(SUM(lot.input_qty), 0)
+                FROM production_lot lot
+                WHERE lot.work_order_id = #{workOrderId}
+            ),
+            completed_qty = (
+                SELECT COALESCE(SUM(lot.completed_qty), 0)
+                FROM production_lot lot
+                WHERE lot.work_order_id = #{workOrderId}
+            ),
+            good_qty = (
+                SELECT COALESCE(SUM(lot.good_qty), 0)
+                FROM production_lot lot
+                WHERE lot.work_order_id = #{workOrderId}
+            ),
+            defect_qty = (
+                SELECT COALESCE(SUM(lot.defect_qty), 0)
+                FROM production_lot lot
+                WHERE lot.work_order_id = #{workOrderId}
+            ),
+            status = CASE
+                WHEN status <> 'CANCELLED'
+                 AND (
+                    SELECT COALESCE(SUM(lot.planned_qty), 0)
+                    FROM production_lot lot
+                    WHERE lot.work_order_id = #{workOrderId}
+                 ) >= planned_qty
+                 AND NOT EXISTS (
+                    SELECT 1
+                    FROM production_lot lot
+                    WHERE lot.work_order_id = #{workOrderId}
+                      AND lot.status <> 'COMPLETED'
+                 )
+                THEN 'COMPLETED'
+                ELSE status
+            END,
+            actual_end_at = CASE
+                WHEN status <> 'CANCELLED'
+                 AND (
+                    SELECT COALESCE(SUM(lot.planned_qty), 0)
+                    FROM production_lot lot
+                    WHERE lot.work_order_id = #{workOrderId}
+                 ) >= planned_qty
+                 AND NOT EXISTS (
+                    SELECT 1
+                    FROM production_lot lot
+                    WHERE lot.work_order_id = #{workOrderId}
+                      AND lot.status <> 'COMPLETED'
+                 )
+                THEN COALESCE(actual_end_at, NOW())
+                ELSE actual_end_at
+            END
+        WHERE id = #{workOrderId}
+        """)
+    int syncProductionSummary(
+            @Param("workOrderId") Long workOrderId
+    );
 }
