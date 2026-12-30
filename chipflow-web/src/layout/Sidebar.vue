@@ -39,6 +39,16 @@
       <span>设备管理</span>
     </router-link>
 
+    <router-link
+        v-if="hasRole(['ADMIN', 'EQUIPMENT'])"
+        to="/iot-monitor"
+        class="menu-item"
+    >
+      <el-icon class="menu-icon"><TrendCharts /></el-icon>
+      <span>物联网监控</span>
+    </router-link>
+
+
     <router-link v-if="hasRole(['ADMIN', 'PRODUCTION'])" to="/operation-tasks" class="menu-item">
       <el-icon class="menu-icon"><SetUp /></el-icon>
       <span>工序任务</span>
@@ -73,6 +83,7 @@ import {
   Tickets,
   DataLine,
   Monitor,
+  TrendCharts,
   SetUp,
   DocumentChecked,
   Cpu,

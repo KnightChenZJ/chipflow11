@@ -1,11 +1,13 @@
 package com.chipflow.chipflowserver.common;
 
+import com.chipflow.chipflowserver.iot.IotdaIntegrationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -62,4 +64,19 @@ public class GlobalExceptionHandler {
 
         return new ApiResponse<>(500, "服务器内部错误", null);
     }
+
+    @ExceptionHandler(IotdaIntegrationException.class)
+    @ResponseStatus(HttpStatus.BAD_GATEWAY)
+    public ApiResponse<Void> handleIotdaException(
+            IotdaIntegrationException e
+    ) {
+
+        return new ApiResponse<>(
+                502,
+                e.getMessage(),
+                null
+        );
+    }
+
+
 }
